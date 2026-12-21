@@ -1,11 +1,11 @@
 # Roventis Agent — Progress v2 (Vex)
 
-- Percent: 94%
+- Percent: 94% (15/16; Figma v2 blocked)
 - Stages done: 15/16 (Figma v2 blocked, counted not-done)
 - Repo: https://github.com/roventis/roventis-agent (private)
 - Figma: https://www.figma.com/design/aiwZHNdlz33SzlQ5MLabVx (v1 frames;
   v2 frames BLOCKED by Figma MCP Starter rate limit, exact error recorded)
-- Tests: 80 passed, 1 ignored (browser integration, needs Chrome), clippy
+- Tests: 80 passed, 1 ignored. CI GREEN all jobs:
   -D warnings clean, fmt clean (Linux). Windows CI is the real test.
 - Windows launch on user PC / GPU / real Qwen / voice / Pilot / WebView2
   embed / pet / hotkey / tray: NOT VERIFIED on user PC yet.
@@ -64,3 +64,7 @@ Skills read+applied (how-applied):
   securing-agentic-ai-tool-invocation, llm-app-security,
   cloudflare-security-audit (own code only).
 Cloud design/STT/TTS services: not used. ₹0. No model files in git.
+
+CI final: https://github.com/roventis/roventis-agent/actions/runs/50855119608
+— test (windows) success, test (ubuntu) success, windows-build success.
+Exe 11MB, zip 6.2MB (CI artifact, dist/). Release v2.0.0 via tag workflow.
