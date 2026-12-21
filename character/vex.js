@@ -549,8 +549,8 @@
       pilot:     { glow: 1.1,  brow: -0.6,  aura: 0xff1e38, speed: 2.0, ring: 0xff0033, tilt: 0,     lean: 0.09,  eyeY: 0.95, mouth: 0.2 },
     };
 
-    /* ---------- generated Vex (Hunyuan3D-2 shape on Kaggle 2xT4,
-       concept-image colour projection, decimated; static mesh, no rig) -- */
+    /* ---------- generated Vex (Hunyuan3D-2 shape + Paint texture on
+       Kaggle 2xT4, decimated with UVs preserved; static mesh, no rig) -- */
     const genGroup = new THREE.Group(); genGroup.visible = false; scene.add(genGroup);
     let genMesh = null;
     function parseGLB(b64) {
@@ -568,7 +568,18 @@
         const start = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0);
         const nComp = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
         const types = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array };
-        return new types[a.componentType](buf, start, a.count * nComp);
+        const Type = types[a.componentType];
+        const stride = bv.byteStride || 0;
+        if (!stride || stride === nComp * Type.BYTES_PER_ELEMENT)
+          return new Type(buf, start, a.count * nComp);
+        // interleaved attributes (gltf-transform output): deinterleave
+        const out = new Type(a.count * nComp);
+        const dv2 = new DataView(buf);
+        const get = { 5126: "getFloat32", 5123: "getUint16", 5125: "getUint32", 5121: "getUint8" }[a.componentType];
+        for (let i = 0; i < a.count; i++)
+          for (let c = 0; c < nComp; c++)
+            out[i * nComp + c] = dv2[get](start + i * stride + c * Type.BYTES_PER_ELEMENT, true);
+        return out;
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.BufferAttribute(acc(prim.attributes.POSITION), 3));
@@ -584,8 +595,28 @@
         }
         geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
       }
+      if (prim.attributes.TEXCOORD_0 !== undefined)
+        geo.setAttribute("uv", new THREE.BufferAttribute(acc(prim.attributes.TEXCOORD_0), 2));
       if (prim.indices !== undefined) geo.setIndex(new THREE.BufferAttribute(acc(prim.indices), 1));
       if (!geo.attributes.normal) geo.computeVertexNormals();
+      // embedded baseColor texture (Paint): glTF UV origin is top-left,
+      // so flipY must stay false; colour texture is sRGB.
+      const mat = prim.material !== undefined ? gltf.materials[prim.material] : null;
+      const texIdx = mat && mat.pbrMetallicRoughness &&
+        mat.pbrMetallicRoughness.baseColorTexture
+        ? mat.pbrMetallicRoughness.baseColorTexture.index : null;
+      if (texIdx !== null && gltf.textures && gltf.images) {
+        const img = gltf.images[gltf.textures[texIdx].source];
+        const bv = gltf.bufferViews[img.bufferView];
+        const start = binOff + (bv.byteOffset || 0);
+        const blob = new Blob([u8.subarray(start, start + bv.byteLength)],
+          { type: img.mimeType || "image/png" });
+        const tex = new THREE.TextureLoader().load(URL.createObjectURL(blob));
+        tex.flipY = false;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        geo.userData.map = tex;
+      }
       return geo;
     }
     let useGenerated = false;
@@ -601,8 +632,9 @@
     try {
       if (window.__VEX_MODEL_B64) {
         const geo = parseGLB(window.__VEX_MODEL_B64);
-        genMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-          vertexColors: true, roughness: 0.48, metalness: 0.06 }));
+        genMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(geo.userData.map
+          ? { map: geo.userData.map, roughness: 0.62, metalness: 0.04 }
+          : { vertexColors: true, roughness: 0.48, metalness: 0.06 }));
         genMesh.castShadow = true;
         // clarity pass: glowing red eyes on generated head (geometry face is hair-obscured)
         const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });

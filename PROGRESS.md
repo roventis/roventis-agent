@@ -109,3 +109,29 @@ Exe 11MB, zip 6.2MB (CI artifact, dist/). Release v2.0.0 via tag workflow.
 - Skills: threejs-lighting, threejs-materials, threejs-textures,
   better-colors, character-model, image-enhancer.
 - Windows launch NOT TESTED.
+
+## v2.2.2 — Hunyuan Paint textured Vex (2026-12-21)
+- Kaggle Paint finished: 1,919 s, peak VRAM 10.4 GB GPU1.
+  vex-hunyuan-textured.glb 18,815,540 B, 552,678 faces, 2048x2048
+  baseColorTexture, sha256 f7f6586a... (report-textured.json).
+- Decimated preserving UVs (character/decimate-textured.mjs,
+  gltf-transform weld+simplify meshoptimizer, ratio 0.217, lockBorder):
+  119,930 faces, 127,701 verts, texture 2048 JPEG q88, 4.35 MB GLB
+  (1024 variant was 4.13 MB; 2048 kept for clarity). Embedded base64
+  panel+pet+preview offline (~6.65 MB html each).
+- vex.js parser: embedded texture support (sRGB, flipY=false,
+  anisotropy 8) + interleaved-attribute deinterleave (byteStride);
+  vertex-colour fallback kept. v2.2.1 bright presentation/eyes kept.
+- Screenshot verdict (same CPU software renderer both models; headless
+  Chromium screenshot timed out under swiftshader in this VM):
+  screenshots/gen-textured-front.png + gen-textured-face.png vs
+  projection renders. Textured clearly better: clean dark coat, red
+  trim/lining, gem, belt, pants, boots, no mottling. Face still
+  hair-obscured with pale patch — cleaner, not photoreal-clear.
+  Kaggle axis-wrong sampling previews ignored for orientation.
+- Skills: threejs-textures, threejs-loaders, threejs-lighting/materials,
+  character-model, 3d-model-generation/3d-asset-generation (paid routes
+  rejected), github-release-assistant/management, rust/rust-review.
+- License warning stands: Tencent Community License, commercial OK
+  outside EU/UK/South Korea (India OK), >1M MAU separate license.
+- Windows launch / pet / hotkey / voice on user PC: NOT TESTED.

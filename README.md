@@ -14,7 +14,7 @@ no account, no Electron.
 
 ![Vex generated model](screenshots/gen-app-idle.png)
 
-![Vex generated front](screenshots/vex-generated-front.png)
+![Vex Paint-textured front](screenshots/gen-textured-front.png)
 
 ## Quick start (one click)
 
@@ -34,13 +34,16 @@ browser — Vex renders offline, follows your mouse, click him and he listens.
 
 ## Vex, the character
 
-**v2.2.1 clarity pass on the v2.2.0 generated detailed model.** Vex's body is now a real generated
-3D mesh: **Hunyuan3D-2** shape generation ran on Kaggle **2x Tesla T4**
-(sequential, never pooled) from an original concept image, then colour was
-projected from that concept onto the mesh vertices (coat, red trim, chest
-gem, belt, boots) and the mesh decimated 552,678 -> 120,000 faces
-(9.95 MB -> 2.4 MB GLB, embedded offline in the character panel, desktop
-pet and `character/preview.html`). Honest limits: static mesh, no rig —
+**v2.2.2 Hunyuan Paint texture on the generated detailed model.** Vex's body is a real generated
+3D mesh: **Hunyuan3D-2** shape + **Paint** texture generation ran on Kaggle
+**2x Tesla T4** (sequential, never pooled; Paint 1,919 s, peak 10.4 GB on
+GPU 1) from an original concept image. The textured mesh (552,678 faces,
+18.8 MB, 2048x2048 base-colour texture) was decimated with UVs preserved
+to 119,930 faces / 4.35 MB GLB (texture kept at 2048, JPEG), embedded
+offline in the character panel, desktop pet and `character/preview.html`.
+This replaces the v2.2.0/v2.2.1 concept colour projection, which was
+mottled; Paint colours are clean (dark coat, red trim/lining, chest gem,
+belt, boots — screenshot-proven front + face). Honest limits: static mesh, no rig —
 motion is whole-body (hover, lean, tilt, mouse-follow turn, speaking bob),
 no mouth lip-sync or blink on this model; the face is partly
 hair-obscured in the generated geometry. The previous procedural Vex
@@ -48,17 +51,15 @@ hair-obscured in the generated geometry. The previous procedural Vex
 lip-sync) remains as a one-click fallback: preview toggle button or
 `?model=procedural`.
 
-![Vex clarity front](screenshots/gen-clarity-front.png)
+![Vex Paint-textured face](screenshots/gen-textured-face.png)
 
-Clarity pass (user: face/structure not clearly visible): vertex colours were
-double-darkened (mean 15/255) — gamma lift + de-mottle graph smoothing +
-de-purple + face-region lift (`character/clarity.py`), bright studio
-lighting (hemisphere + stronger key/fill, ACES exposure 1.24), lighter
-contrasting backdrop, larger character in frame, glowing red eyes aligned
-to the generated head. Honest limit: the generated face geometry itself is
-hair-obscured/melted at close range — a truly clear face needs a new
-concept with hair pulled back + shape regeneration on Kaggle (~1-2 h) or
-the Hunyuan Paint texture finish; neither is faked here.
+Presentation keeps the v2.2.1 clarity pass: bright studio lighting
+(hemisphere + stronger key/fill, ACES exposure 1.24), lighter contrasting
+backdrop, larger character in frame, glowing red eyes aligned to the
+generated head. Honest limit: the face is still partly hair-obscured in
+the generated geometry with a pale patch on one side — cleaner than the
+projection version, not a clear photoreal face. A truly clear face needs
+a new concept with hair pulled back + shape regeneration on Kaggle.
 
 Alternate asset kept in repo: TripoSR (MIT) vertex-colour model,
 `character/generated/vex-triposr-opt.glb` (164,368 -> 40,000 faces,
@@ -170,7 +171,7 @@ Design: [design/DESIGN.md](design/DESIGN.md).
 
 ## Roadmap (not built yet)
 
-Drag-drop vision · scheduled tasks · Telegram phone control · Hunyuan Paint texture finish on Kaggle · skins /
+Drag-drop vision · scheduled tasks · Telegram phone control · skins /
 outfits / emotes · document search · model switcher.
 
 ## Credits
@@ -179,8 +180,9 @@ outfits / emotes · document search · model switcher.
   no code copied. See [NOTICE](NOTICE).
 - Three.js (MIT), bundled locally. llama.cpp (MIT), downloaded separately.
 - Model: Huihui-Qwen3-8B-abliterated-v2-GGUF (Q4_K_M) via Hugging Face.
-- Vex character: original concept; Hunyuan3D-2 shape (Tencent Community
-  License, generated on Kaggle 2xT4) + concept colour projection;
+- Vex character: original concept; Hunyuan3D-2 shape + Paint texture
+  (Tencent Community License, generated on Kaggle 2xT4), decimated with
+  gltf-transform + meshoptimizer (MIT, build-time only);
   TripoSR alternate (MIT); procedural fallback with Forma hard-surface
   parts (GPL-3.0 tool, build-time only).
 
