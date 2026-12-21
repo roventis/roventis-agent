@@ -168,6 +168,13 @@ fn mock_server() -> String {
             });
         }
     });
+    // Wait until the listener actually accepts (Windows CI race).
+    for _ in 0..100 {
+        if std::net::TcpStream::connect(("127.0.0.1", port)).is_ok() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
     format!("http://127.0.0.1:{port}/v1")
 }
 
