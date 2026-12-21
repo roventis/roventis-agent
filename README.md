@@ -12,7 +12,9 @@ chat, computer, coding, real browser clicking, Pilot master control and
 multi-agent — powered by a **local** Qwen3-8B abliterated GGUF. No cloud,
 no account, no Electron.
 
-![Vex speaking](screenshots/vex-speaking.png)
+![Vex full body](screenshots/vex3-full.png)
+
+![Vex face](screenshots/vex3-face.png)
 
 ## Quick start (one click)
 
@@ -32,9 +34,17 @@ browser — Vex renders offline, follows your mouse, click him and he listens.
 
 ## Vex, the character
 
-Original small evil anime demon (chibi, spiky hair, horns, glowing red slit
-eyes, fangs, cape, red aura), procedural Three.js geometry — no external
-model, no copyrighted character. He floats, blinks, watches your mouse,
+Realistic-stylized evil demon (~6.5-head proportions: real torso, arms with
+elbows/hands/fingers, legs with knees/boots, jaw/nose/lips/ears, detailed
+red iris eyes, layered hair cards with fringe and long side locks, horns,
+fangs, cape, red aura). Procedural Three.js geometry with canvas-generated
+PBR diffuse/normal/roughness textures (skin pores, cloth weave/folds,
+leather grain, hair strands), MeshPhysicalMaterial, ACES tone mapping, soft
+shadows, environment + red rim light. Hard-surface parts (horns, pauldrons,
+belt buckle, cape clasp, aura ring) modeled in **Forma** (GPL-3.0,
+build-time only, not bundled) and embedded as geometry. No external model,
+no copyrighted character. Honest label: procedural realistic-stylized, not
+a scanned photoreal human. He floats, blinks, watches your mouse,
 lip-syncs while speaking, and changes expression/glow for every real app
 state: idle, listening, thinking, speaking, tool-running, approval-needed,
 error, Pilot. Click Vex = push-to-talk. Speech bubble shows instant-command
@@ -120,9 +130,7 @@ Rust + Slint (native UI, software renderer, single exe)
 └─ character/     Three.js Vex (panel.html embedded via WebView2 child view)
 ```
 
-Design: [design/DESIGN.md](design/DESIGN.md) · Figma:
-https://www.figma.com/design/aiwZHNdlz33SzlQ5MLabVx (v1 frames; v2 frames
-blocked by Figma MCP Starter rate limit — app is the v2 reference).
+Design: [design/DESIGN.md](design/DESIGN.md).
 
 ## Troubleshooting
 
@@ -149,7 +157,7 @@ outfits / emotes · document search · model switcher.
   no code copied. See [NOTICE](NOTICE).
 - Three.js (MIT), bundled locally. llama.cpp (MIT), downloaded separately.
 - Model: Huihui-Qwen3-8B-abliterated-v2-GGUF (Q4_K_M) via Hugging Face.
-- Vex character: original design, procedural geometry.
+- Vex character: original design, procedural geometry + Forma hard-surface parts (GPL-3.0 tool, build-time only).
 
 ## License
 

@@ -4,6 +4,7 @@ import pathlib
 here = pathlib.Path(__file__).parent
 three = (here / "three.module.min.js").read_text()
 vex = (here / "vex.js").read_text()
+forma = (here / "forma/parts.json").read_text()
 assert "</script" not in three and "</script" not in vex
 
 BOOT = """
@@ -81,6 +82,6 @@ __BOOT__
 """
 
 for name, tpl in [("preview.html", PREVIEW), ("panel.html", PANEL)]:
-    html = tpl.replace("__BOOT__", BOOT).replace("__VEX__", vex).replace("__THREE__", three)
+    html = tpl.replace("__BOOT__", BOOT).replace("__VEX__", "window.__VEX_FORMA_PARTS=" + forma + ";\n" + vex).replace("__THREE__", three)
     (here / name).write_text(html)
     print(name, len(html))

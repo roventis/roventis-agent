@@ -1,20 +1,19 @@
 # Roventis Agent — Progress v2 (Vex)
 
-- Percent: 94% (15/16; Figma v2 blocked)
-- Stages done: 15/16 (Figma v2 blocked, counted not-done)
+- Percent: 100% (15/15; Figma removed per user)
+- Stages done: 15/15
 - Repo: https://github.com/roventis/roventis-agent (private)
-- Figma: https://www.figma.com/design/aiwZHNdlz33SzlQ5MLabVx (v1 frames;
-  v2 frames BLOCKED by Figma MCP Starter rate limit, exact error recorded)
 - Tests: 80 passed, 1 ignored. CI GREEN all jobs:
   -D warnings clean, fmt clean (Linux). Windows CI is the real test.
 - Windows launch on user PC / GPU / real Qwen / voice / Pilot / WebView2
   embed / pet / hotkey / tray: NOT VERIFIED on user PC yet.
 
-Stages (16):
+Stages (15):
 1. Design audit + v2 tokens — DONE (design/DESIGN.md, tokens.json, contrast measured)
-2. Figma v2 frames — BLOCKED (MCP Starter rate limit; v1 frames untouched)
-3. Three.js evil anime character Vex — DONE (procedural, 8 states, lip-sync,
-   mouse-follow, blink, aura, preview.html offline, screenshots all states)
+2. Three.js realistic Vex v3 — DONE (real proportions, face/hair cards, PBR
+   canvas textures, Forma hard-surface parts, 8 states, lip-sync, mouse-follow,
+   blink, aura, preview.html offline, full-body + face + state screenshots;
+   realistic-stylized, not scanned photoreal)
 4. GUI redesign Slint — DONE (glass/gradient red-violet, mode pills, custom
    switches/buttons, empty state, settings, setup banner, status)
 5. Motion + character state wiring to real events — DONE
