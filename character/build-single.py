@@ -38,14 +38,14 @@ PREVIEW = """<!doctype html>
 <title>Vex — Roventis Agent character</title>
 <style>
   *{box-sizing:border-box} body{margin:0;min-height:100vh;display:grid;place-items:center;
-    background:radial-gradient(900px 600px at 50% 30%,#2a0f33 0%,#12071f 55%,#07050d 100%);
+    background:radial-gradient(900px 600px at 50% 30%,#5b3a75 0%,#2c1a44 55%,#150c26 100%);
     color:#f5eeff;font-family:system-ui,sans-serif}
   .wrap{text-align:center;padding:24px}
   h1{margin:0;font-size:30px;letter-spacing:.14em} h1 b{color:#ff5c6c}
   p{color:#b8a9cc;margin:6px 0 16px}
-  #stage{width:min(440px,92vw);height:min(560px,72vh);margin:0 auto;position:relative;
+  #stage{width:min(520px,94vw);height:min(660px,76vh);margin:0 auto;position:relative;
     border:1px solid rgba(255,92,108,.35);border-radius:24px;overflow:hidden;
-    background:radial-gradient(420px 420px at 50% 42%,rgba(255,42,60,.16),rgba(139,92,246,.10) 55%,rgba(7,5,13,.2));
+    background:radial-gradient(460px 460px at 50% 42%,rgba(255,120,140,.30),rgba(180,140,255,.28) 55%,rgba(70,45,110,.55));
     box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08)}
   .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px;max-width:640px}
   button{background:rgba(255,255,255,.06);color:#f5eeff;border:1px solid rgba(255,255,255,.16);
@@ -79,7 +79,7 @@ __BOOT__
 PANEL = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Vex</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:
-  radial-gradient(300px 300px at 50% 40%,rgba(255,42,60,.20),rgba(139,92,246,.12) 55%,#0d0716 100%)}
+  radial-gradient(320px 320px at 50% 40%,rgba(255,120,140,.32),rgba(180,140,255,.30) 55%,#241538 100%)}
   #stage{position:absolute;inset:0}</style></head><body>
 <div id="stage"></div>
 <script>window.__vexPanel = true;</script>

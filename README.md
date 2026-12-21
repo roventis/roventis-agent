@@ -34,7 +34,7 @@ browser — Vex renders offline, follows your mouse, click him and he listens.
 
 ## Vex, the character
 
-**v2.2.0: generated detailed model.** Vex's body is now a real generated
+**v2.2.1 clarity pass on the v2.2.0 generated detailed model.** Vex's body is now a real generated
 3D mesh: **Hunyuan3D-2** shape generation ran on Kaggle **2x Tesla T4**
 (sequential, never pooled) from an original concept image, then colour was
 projected from that concept onto the mesh vertices (coat, red trim, chest
@@ -48,7 +48,17 @@ hair-obscured in the generated geometry. The previous procedural Vex
 lip-sync) remains as a one-click fallback: preview toggle button or
 `?model=procedural`.
 
-![Vex speaking](screenshots/gen-app-speaking.png)
+![Vex clarity front](screenshots/gen-clarity-front.png)
+
+Clarity pass (user: face/structure not clearly visible): vertex colours were
+double-darkened (mean 15/255) — gamma lift + de-mottle graph smoothing +
+de-purple + face-region lift (`character/clarity.py`), bright studio
+lighting (hemisphere + stronger key/fill, ACES exposure 1.24), lighter
+contrasting backdrop, larger character in frame, glowing red eyes aligned
+to the generated head. Honest limit: the generated face geometry itself is
+hair-obscured/melted at close range — a truly clear face needs a new
+concept with hair pulled back + shape regeneration on Kaggle (~1-2 h) or
+the Hunyuan Paint texture finish; neither is faked here.
 
 Alternate asset kept in repo: TripoSR (MIT) vertex-colour model,
 `character/generated/vex-triposr-opt.glb` (164,368 -> 40,000 faces,

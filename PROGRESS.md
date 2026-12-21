@@ -91,3 +91,21 @@ Exe 11MB, zip 6.2MB (CI artifact, dist/). Release v2.0.0 via tag workflow.
 - Remaining: Hunyuan Paint texture finish on Kaggle (paint weights were
   deleted to free disk; shape kept) — swap in if it beats projection.
 - Windows launch / pet / hotkey / voice on user PC: NOT TESTED.
+
+## v2.2.1 — clarity pass (2026-12-21)
+- User: preview/face not clearly visible, wants fully clear ultra 3D.
+- Root cause: vertex colours double-darkened (mean 15/255). Fix:
+  character/clarity.py gamma lift, graph de-mottle smoothing, de-purple,
+  face-region lift, red-accent pop. Mean colour 15 -> 34/255, screenshot-proven.
+- Bright studio: hemisphere light, key 3.0, white fill, ACES 1.24,
+  env 0.75, lighter backdrop, larger stage (520x660) + closer camera,
+  anisotropy 8, glowing red eyes on generated head.
+- Tried and rejected with screenshots: stronger gamma (washed white/pink),
+  full concept re-projection (sampled grey background, worse).
+- Honest limit: face geometry hair-obscured/melted close-up. True clear
+  face = new hair-back concept + Kaggle shape regen (~1-2h) and/or Hunyuan
+  Paint texture finish (rerun in progress separately; swap path ready:
+  replace character/generated/vex-generated.glb, rerun build-single.py).
+- Skills: threejs-lighting, threejs-materials, threejs-textures,
+  better-colors, character-model, image-enhancer.
+- Windows launch NOT TESTED.

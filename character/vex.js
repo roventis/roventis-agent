@@ -15,7 +15,7 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.24;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;cursor:pointer";
@@ -31,7 +31,7 @@
       draw(c.getContext("2d"), size);
       const t = new THREE.CanvasTexture(c);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = 4;
+      t.anisotropy = 8;
       if (srgb) t.colorSpace = THREE.SRGBColorSpace;
       return t;
     }
@@ -182,8 +182,9 @@
     }, true);
     envTex.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.55;
-    const key = new THREE.DirectionalLight(0xfff1e6, 2.6);
+    scene.environmentIntensity = 0.75;
+    scene.add(new THREE.HemisphereLight(0xf3eaff, 0x2a1838, 0.55));
+    const key = new THREE.DirectionalLight(0xfff1e6, 3.0);
     key.position.set(1.6, 3.2, 2.4); key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.left = -1.2; key.shadow.camera.right = 1.2;
@@ -191,8 +192,8 @@
     key.shadow.bias = -0.0004; key.shadow.radius = 4;
     scene.add(key);
     const rim = new THREE.PointLight(0xff2a3c, 14, 9); rim.position.set(-1.7, 1.9, -1.4); scene.add(rim);
-    const fill = new THREE.PointLight(0x8b5cf6, 5, 8); fill.position.set(1.8, 0.8, 1.6); scene.add(fill);
-    scene.add(new THREE.AmbientLight(0x8f83b8, 0.35));
+    const fill = new THREE.PointLight(0xffffff, 5, 9); fill.position.set(1.8, 0.8, 1.6); scene.add(fill);
+    scene.add(new THREE.AmbientLight(0xcfc4ea, 0.42));
 
     function glowTexture(inner, outer) {
       const c = document.createElement("canvas"); c.width = c.height = 128;
@@ -417,7 +418,7 @@
     const mouthInner = mesh(new THREE.SphereGeometry(0.026, 20, 14),
       new THREE.MeshStandardMaterial({ color: 0x4a0714, roughness: 0.5 }), 0, -0.004, -0.008, mouth);
     mouthInner.scale.set(1.05, 0.14, 0.45);
-    const tongue = mesh(new THREE.SphereGeometry(0.016, 16, 12),
+    const tongue = mesh(new THREE.SphereGeometry(0.009, 16, 12),
       new THREE.MeshPhysicalMaterial({ color: 0xc94a62, roughness: 0.35, clearcoat: 0.6 }),
       0, -0.011, 0.002, mouth);
     tongue.scale.set(1.15, 0.4, 0.7); tongue.visible = false;
@@ -593,18 +594,30 @@
       genGroup.visible = useGenerated;
       root.visible = !useGenerated;
       formaGroup.visible = !useGenerated;
-      if (!faceClose) { camera.position.z = useGenerated ? 3.65 : 3.15; camera.position.y = useGenerated ? 1.1 : 1.22; }
+      if (faceClose && useGenerated) { camera.position.set(0.12, 1.70, 0.95); camera.lookAt(0, 1.62, 0); }
+      if (!faceClose) { camera.position.z = useGenerated ? 3.02 : 3.15; camera.position.y = useGenerated ? 1.06 : 1.22; camera.lookAt(0, useGenerated ? 0.94 : 0.96, 0); }
       return useGenerated ? "generated" : "procedural";
     }
     try {
       if (window.__VEX_MODEL_B64) {
         const geo = parseGLB(window.__VEX_MODEL_B64);
         genMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
-          vertexColors: true, roughness: 0.62, metalness: 0.18 }));
+          vertexColors: true, roughness: 0.48, metalness: 0.06 }));
         genMesh.castShadow = true;
+        // clarity pass: glowing red eyes on generated head (geometry face is hair-obscured)
+        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
+        [-1, 1].forEach((sd) => {
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.009, 16, 12), eyeMat);
+          eye.position.set(0.052 * sd, 0.835, 0.262); eye.scale.set(1.25, 0.72, 0.55);
+          genMesh.add(eye);
+          const glow = new THREE.Mesh(new THREE.SphereGeometry(0.020, 16, 12),
+            new THREE.MeshBasicMaterial({ color: 0xff2a3c, transparent: true, opacity: 0.10,
+              blending: THREE.AdditiveBlending, depthWrite: false }));
+          glow.position.copy(eye.position); genMesh.add(glow);
+        });
         genMesh.scale.setScalar(0.95); genMesh.position.y = 0.86;
         genGroup.add(genMesh);
-        const key2 = new THREE.DirectionalLight(0xffffff, 1.6);
+        const key2 = new THREE.DirectionalLight(0xffffff, 2.4);
         key2.position.set(1.5, 2.5, 3.5); genGroup.add(key2);
         if (!/[?&]model=procedural/.test(location.search)) setModel("generated");
       }
