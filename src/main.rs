@@ -669,7 +669,7 @@ fn run_pet() -> Result<(), slint::PlatformError> {
                     let hwnd = windows::Win32::Foundation::HWND(w.hwnd.get() as *mut _);
                     let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
                         hwnd,
-                        Some(windows::Win32::UI::WindowsAndMessaging::HWND_TOPMOST),
+                        windows::Win32::UI::WindowsAndMessaging::HWND_TOPMOST,
                         0,
                         0,
                         0,
