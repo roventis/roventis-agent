@@ -1,0 +1,47 @@
+{
+  "files": {
+    "env.json": {
+      "mb": 0.0,
+      "sha256": "f87632d6961dc7165f80c6a09ebec45386946994bd9b2473bf8d2dd9318aabfb"
+    },
+    "input_rgba.png": {
+      "mb": 1.9,
+      "sha256": "9a817a51be99372c9d932c734ff8c082955a633175bf4e3ec2d1904778dce225"
+    },
+    "preview_back.png": {
+      "mb": 0.08,
+      "sha256": "aa8d1199e7277457956be5e34eadcf69c31b9873972945b746189ae29c151ac2"
+    },
+    "preview_front.png": {
+      "mb": 0.12,
+      "sha256": "718063ffefc3b77f36315e092a9d1dfa1ecbcef1d7ef395013e3b15dbe179ff7"
+    },
+    "preview_three_quarter.png": {
+      "mb": 0.01,
+      "sha256": "969014d3629e17b7e1f9d6536bec1ecb0785f10981609407f4330fe86cd826aa"
+    },
+    "report.json": {
+      "mb": 0.0,
+      "sha256": "8c1e1be12212599e129e96eb3934c5d9ba9ca9e211f8cac3f159618310826646"
+    },
+    "setup_done.json": {
+      "mb": 0.0,
+      "sha256": "7241944d043a4ba685fde47fdfa2036e1af3dd40a2f58e06965d2111a9e2e9af"
+    },
+    "triposr/0/input.png": {
+      "mb": 1.63,
+      "sha256": "5f21289194ff750b549b4f9d5a9f12a21de2f9cce94bc9f1bbf4b8c715c34467"
+    },
+    "triposr/0/mesh.glb": {
+      "mb": 3.29,
+      "sha256": "3c54a2ad4d2df3f8e36433e302d43b46cf7b75206730dd3530031a68d9d5cc3c"
+    },
+    "vex_shape.glb": {
+      "mb": 9.95,
+      "sha256": "e752e56c6084395c2265a7a36da6dafd6553162b06d1d06908921ac6e7d180b3"
+    }
+  },
+  "primary": "Hunyuan3D-2 shape + Paint-turbo",
+  "fallback": "TripoSR",
+  "gpus": "2xT4 sequential, never pooled"
+}

@@ -8,3 +8,13 @@ Its stack (Ollama, cloud API keys, Tauri/WebView) was deliberately not used.
 
 Open Interpreter / Aider / OpenHands / CrewAI: mode concepts only
 (Computer / Coding / Browser / Multi-Agent). No code copied.
+
+Generated character model (v2.2.0):
+- Shape: Hunyuan3D-2 (Tencent) run on Kaggle 2x Tesla T4 from an original
+  concept image. Tencent Hunyuan 3D Community License: commercial use
+  allowed outside EU/UK/South Korea; no rights in that excluded territory;
+  >1M monthly active users needs separate license. Tencent claims no
+  rights in outputs. Shipped asset is the generated GLB only, no weights.
+- Colour: projected from the original concept image onto mesh vertices.
+- Alternate asset: TripoSR (VAST-AI-Research, MIT) vertex-colour GLB.
+- Decimation/colour transfer: trimesh + fast-simplification (MIT).

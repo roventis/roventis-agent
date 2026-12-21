@@ -12,9 +12,9 @@ chat, computer, coding, real browser clicking, Pilot master control and
 multi-agent — powered by a **local** Qwen3-8B abliterated GGUF. No cloud,
 no account, no Electron.
 
-![Vex full body](screenshots/vex3-full.png)
+![Vex generated model](screenshots/gen-app-idle.png)
 
-![Vex face](screenshots/vex3-face.png)
+![Vex generated front](screenshots/vex-generated-front.png)
 
 ## Quick start (one click)
 
@@ -34,25 +34,37 @@ browser — Vex renders offline, follows your mouse, click him and he listens.
 
 ## Vex, the character
 
-Realistic-stylized evil demon (~6.5-head proportions: real torso, arms with
-elbows/hands/fingers, legs with knees/boots, jaw/nose/lips/ears, detailed
-red iris eyes, layered hair cards with fringe and long side locks, horns,
-fangs, cape, red aura). Procedural Three.js geometry with canvas-generated
-PBR diffuse/normal/roughness textures (skin pores, cloth weave/folds,
-leather grain, hair strands), MeshPhysicalMaterial, ACES tone mapping, soft
-shadows, environment + red rim light. Hard-surface parts (horns, pauldrons,
-belt buckle, cape clasp, aura ring) modeled in **Forma** (GPL-3.0,
-build-time only, not bundled) and embedded as geometry. No external model,
-no copyrighted character. Honest label: procedural realistic-stylized, not
-a scanned photoreal human. He floats, blinks, watches your mouse,
-lip-syncs while speaking, and changes expression/glow for every real app
-state: idle, listening, thinking, speaking, tool-running, approval-needed,
-error, Pilot. Click Vex = push-to-talk. Speech bubble shows instant-command
-replies and approval asks.
+**v2.2.0: generated detailed model.** Vex's body is now a real generated
+3D mesh: **Hunyuan3D-2** shape generation ran on Kaggle **2x Tesla T4**
+(sequential, never pooled) from an original concept image, then colour was
+projected from that concept onto the mesh vertices (coat, red trim, chest
+gem, belt, boots) and the mesh decimated 552,678 -> 120,000 faces
+(9.95 MB -> 2.4 MB GLB, embedded offline in the character panel, desktop
+pet and `character/preview.html`). Honest limits: static mesh, no rig —
+motion is whole-body (hover, lean, tilt, mouse-follow turn, speaking bob),
+no mouth lip-sync or blink on this model; the face is partly
+hair-obscured in the generated geometry. The previous procedural Vex
+(real proportions, PBR canvas textures, Forma hard-surface parts, blink,
+lip-sync) remains as a one-click fallback: preview toggle button or
+`?model=procedural`.
 
-| Idle | Listening | Speaking | Pilot |
-|---|---|---|---|
-| ![idle](screenshots/vex-idle.png) | ![listening](screenshots/vex-listening.png) | ![speaking](screenshots/vex-speaking.png) | ![pilot](screenshots/vex-pilot.png) |
+![Vex speaking](screenshots/gen-app-speaking.png)
+
+Alternate asset kept in repo: TripoSR (MIT) vertex-colour model,
+`character/generated/vex-triposr-opt.glb` (164,368 -> 40,000 faces,
+0.8 MB) — colour is smeared compared with the Hunyuan shape, so it is not
+the shipped character. Full-res sources + SHA256 report:
+`character/generated/`. Generation bundle: `kaggle-vex/`.
+
+License note: Hunyuan3D-2 is under the Tencent Hunyuan Community License,
+not MIT — commercial use allowed outside EU/UK/South Korea (India OK),
+no rights granted inside that excluded territory; >1M MAU needs a separate
+Tencent license. TripoSR asset is MIT. See [NOTICE](NOTICE).
+
+8 states wired to real app events: idle, listening, thinking, speaking,
+tool-running, approval-needed, error, Pilot — glow/aura/rim colour and
+posture change per state. Click Vex = push-to-talk. Speech bubble shows
+instant-command replies and approval asks.
 
 The character panel is the **only** WebView2 surface (Three.js needs it);
 the rest of the app is native Rust + Slint. Windows 11 normally includes the
@@ -148,7 +160,7 @@ Design: [design/DESIGN.md](design/DESIGN.md).
 
 ## Roadmap (not built yet)
 
-Drag-drop vision · scheduled tasks · Telegram phone control · skins /
+Drag-drop vision · scheduled tasks · Telegram phone control · Hunyuan Paint texture finish on Kaggle · skins /
 outfits / emotes · document search · model switcher.
 
 ## Credits
@@ -157,7 +169,10 @@ outfits / emotes · document search · model switcher.
   no code copied. See [NOTICE](NOTICE).
 - Three.js (MIT), bundled locally. llama.cpp (MIT), downloaded separately.
 - Model: Huihui-Qwen3-8B-abliterated-v2-GGUF (Q4_K_M) via Hugging Face.
-- Vex character: original design, procedural geometry + Forma hard-surface parts (GPL-3.0 tool, build-time only).
+- Vex character: original concept; Hunyuan3D-2 shape (Tencent Community
+  License, generated on Kaggle 2xT4) + concept colour projection;
+  TripoSR alternate (MIT); procedural fallback with Forma hard-surface
+  parts (GPL-3.0 tool, build-time only).
 
 ## License
 

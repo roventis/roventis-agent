@@ -5,6 +5,8 @@ here = pathlib.Path(__file__).parent
 three = (here / "three.module.min.js").read_text()
 vex = (here / "vex.js").read_text()
 forma = (here / "forma/parts.json").read_text()
+import base64
+model_b64 = base64.b64encode((here / "generated/vex-generated.glb").read_bytes()).decode()
 assert "</script" not in three and "</script" not in vex
 
 BOOT = """
@@ -52,7 +54,7 @@ PREVIEW = """<!doctype html>
 </style></head><body>
 <div class="wrap">
   <h1><b>VEX</b> · ROVENTIS AGENT</h1>
-  <p>Small evil anime demon. Move your mouse — he watches. Click him — he listens.</p>
+  <p>Generated detailed demon (Hunyuan3D-2 on Kaggle 2xT4). Move your mouse — he watches. Click him — he listens.</p>
   <div id="stage"></div>
   <div class="row" id="states"></div>
 </div>
@@ -60,6 +62,10 @@ __BOOT__
 <script>
   document.addEventListener("vex-ready", () => {
     const row = document.getElementById("states");
+    const tb = document.createElement("button"); tb.textContent = "model: generated";
+    tb.onclick = () => { const m = window.vex.getModel() === "generated" ? "procedural" : "generated";
+      tb.textContent = "model: " + window.vex.setModel(m); };
+    row.appendChild(tb);
     Object.keys(window.__vexLines).forEach((s, i) => {
       const b = document.createElement("button"); b.textContent = s; if (!i) b.className = "on";
       b.onclick = () => { row.querySelectorAll("button").forEach(x => x.classList.remove("on"));
@@ -82,6 +88,6 @@ __BOOT__
 """
 
 for name, tpl in [("preview.html", PREVIEW), ("panel.html", PANEL)]:
-    html = tpl.replace("__BOOT__", BOOT).replace("__VEX__", "window.__VEX_FORMA_PARTS=" + forma + ";\n" + vex).replace("__THREE__", three)
+    html = tpl.replace("__BOOT__", BOOT).replace("__VEX__", "window.__VEX_FORMA_PARTS=" + forma + ";\nwindow.__VEX_MODEL_B64=\"" + model_b64 + "\";\n" + vex).replace("__THREE__", three)
     (here / name).write_text(html)
     print(name, len(html))

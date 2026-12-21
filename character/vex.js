@@ -547,6 +547,69 @@
       error:     { glow: 0.3,  brow: -0.7,  aura: 0x7a3040, speed: 0.35, ring: 0x8f2436, tilt: -0.12, lean: -0.05, eyeY: 0.58, mouth: 0.1 },
       pilot:     { glow: 1.1,  brow: -0.6,  aura: 0xff1e38, speed: 2.0, ring: 0xff0033, tilt: 0,     lean: 0.09,  eyeY: 0.95, mouth: 0.2 },
     };
+
+    /* ---------- generated Vex (Hunyuan3D-2 shape on Kaggle 2xT4,
+       concept-image colour projection, decimated; static mesh, no rig) -- */
+    const genGroup = new THREE.Group(); genGroup.visible = false; scene.add(genGroup);
+    let genMesh = null;
+    function parseGLB(b64) {
+      const bin = atob(b64); const buf = new ArrayBuffer(bin.length);
+      const u8 = new Uint8Array(buf);
+      for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      const dv = new DataView(buf);
+      const jsonLen = dv.getUint32(12, true);
+      const gltf = JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + jsonLen)));
+      let off = 20 + jsonLen; const binLen = dv.getUint32(off, true);
+      const binOff = off + 8;
+      const prim = gltf.meshes[0].primitives[0];
+      function acc(idx) {
+        const a = gltf.accessors[idx], bv = gltf.bufferViews[a.bufferView];
+        const start = binOff + (bv.byteOffset || 0) + (a.byteOffset || 0);
+        const nComp = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+        const types = { 5126: Float32Array, 5123: Uint16Array, 5125: Uint32Array, 5121: Uint8Array };
+        return new types[a.componentType](buf, start, a.count * nComp);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(acc(prim.attributes.POSITION), 3));
+      if (prim.attributes.NORMAL !== undefined)
+        geo.setAttribute("normal", new THREE.BufferAttribute(acc(prim.attributes.NORMAL), 3));
+      if (prim.attributes.COLOR_0 !== undefined) {
+        const c = acc(prim.attributes.COLOR_0);
+        const n = c.length / (c instanceof Uint8Array ? 4 : 3);
+        const col = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          const s = c instanceof Uint8Array ? 4 : 3, d = c instanceof Uint8Array ? 255 : 1;
+          col[i*3] = c[i*s]/d; col[i*3+1] = c[i*s+1]/d; col[i*3+2] = c[i*s+2]/d;
+        }
+        geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      }
+      if (prim.indices !== undefined) geo.setIndex(new THREE.BufferAttribute(acc(prim.indices), 1));
+      if (!geo.attributes.normal) geo.computeVertexNormals();
+      return geo;
+    }
+    let useGenerated = false;
+    function setModel(name) {
+      useGenerated = name === "generated" && !!genMesh;
+      genGroup.visible = useGenerated;
+      root.visible = !useGenerated;
+      formaGroup.visible = !useGenerated;
+      if (!faceClose) { camera.position.z = useGenerated ? 3.65 : 3.15; camera.position.y = useGenerated ? 1.1 : 1.22; }
+      return useGenerated ? "generated" : "procedural";
+    }
+    try {
+      if (window.__VEX_MODEL_B64) {
+        const geo = parseGLB(window.__VEX_MODEL_B64);
+        genMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+          vertexColors: true, roughness: 0.62, metalness: 0.18 }));
+        genMesh.castShadow = true;
+        genMesh.scale.setScalar(0.95); genMesh.position.y = 0.86;
+        genGroup.add(genMesh);
+        const key2 = new THREE.DirectionalLight(0xffffff, 1.6);
+        key2.position.set(1.5, 2.5, 3.5); genGroup.add(key2);
+        if (!/[?&]model=procedural/.test(location.search)) setModel("generated");
+      }
+    } catch (e) { genMesh = null; }
+
     let state = "idle", cfg = STATES.idle, reduced = false;
     function setState(name, bubbleText) {
       if (!STATES[name]) name = "idle";
@@ -584,6 +647,15 @@
       const t = clock.getElapsedTime();
       const motion = reduced ? 0 : 1;
       root.position.y = Math.sin(t * 1.6) * 0.012 * motion;         // hover float
+      if (useGenerated) { // static mesh: whole-body motion, no fake lip-sync
+        const talk = state === "speaking" ? Math.abs(Math.sin(t * 9.5)) * 0.02 : 0;
+        genGroup.position.y = Math.sin(t * 1.6) * 0.014 * motion + talk * motion;
+        genGroup.rotation.y = lerp(genGroup.rotation.y, mx * 0.38, 0.06);
+        genGroup.rotation.x = lerp(genGroup.rotation.x, cfg.lean * 0.7 + my * 0.06, 0.06);
+        genGroup.rotation.z = lerp(genGroup.rotation.z, cfg.tilt * 0.55 + Math.sin(t * 1.2) * 0.012 * motion, 0.06);
+        const br = 1 + Math.sin(t * 2.2) * 0.005 * motion;
+        genGroup.scale.set(1, br, 1);
+      }
       body.scale.y = 1 + Math.sin(t * 2.2) * 0.006 * motion;          // breathing
       formaGroup.position.y = root.position.y;
       const shake = state === "error" ? Math.sin(t * 22) * 0.04 : 0;
@@ -649,7 +721,8 @@
     requestAnimationFrame(animate);
     setState("idle");
     return {
-      setState, say,
+      setState, say, setModel,
+      getModel() { return useGenerated ? "generated" : "procedural"; },
       setReducedMotion(v) { reduced = !!v; },
       dispose() { cancelAnimationFrame(raf); renderer.dispose(); container.removeChild(renderer.domElement); },
       renderer, scene, camera,

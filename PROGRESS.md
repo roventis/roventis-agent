@@ -67,3 +67,27 @@ Cloud design/STT/TTS services: not used. ₹0. No model files in git.
 CI final: https://github.com/roventis/roventis-agent/actions/runs/50855119608
 — test (windows) success, test (ubuntu) success, windows-build success.
 Exe 11MB, zip 6.2MB (CI artifact, dist/). Release v2.0.0 via tag workflow.
+
+## v2.2.0 — generated Vex model (2026-12-21)
+- Kaggle 2xT4 Hunyuan3D-2 shape: 552,678 faces, 9.95MB, untextured grey.
+  TripoSR alternate: 164,368 faces, 3.29MB vertex-colour (MIT), colour smeared.
+- Colour: concept-image projection onto Hunyuan vertices (front-facing
+  sample, darkened back, background filled) — coat/gem/belt/trim land well;
+  face partly hair-obscured in geometry, honest label kept.
+- Decimated 552,678 -> 120,000 faces, 2.4MB GLB (colour transferred
+  nearest-vertex); TripoSR opt 40,000 faces 0.8MB alternate in repo.
+- Embedded base64 offline: character panel + desktop pet (same panel.html)
+  + preview.html; minimal GLB parser in vex.js, no loader dependency.
+  Generated default, procedural fallback toggle (?model=procedural).
+  Static mesh motion: hover/lean/tilt/mouse-turn/speaking bob, aura states;
+  no fake lip-sync/blink on generated model.
+- Screenshots: screenshots/gen-app-idle.png, gen-app-speaking.png,
+  vex-generated-front.png, vex-generated-face.png, vex-triposr-front.png.
+- Skills applied: threejs-webgl/fundamentals/animation/lighting/materials/
+  geometry/loaders/performance, character-model/rigging/kit/animation-qa,
+  3d-model-generation + 3d-asset-generation + image-to-3d (paid routes
+  rejected, open-source Kaggle route used), forma (fallback parts),
+  kaggle-research, github-release-assistant/management, rust/rust-review.
+- Remaining: Hunyuan Paint texture finish on Kaggle (paint weights were
+  deleted to free disk; shape kept) — swap in if it beats projection.
+- Windows launch / pet / hotkey / voice on user PC: NOT TESTED.

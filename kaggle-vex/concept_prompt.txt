@@ -1,0 +1,28 @@
+CONCEPT IMAGE PROMPT (generate BEFORE Kaggle run for best face quality;
+image-to-3D reproduces the input face, so a weak concept = weak model)
+
+Full-body character concept, front view, standing straight, arms slightly
+away from body (A-pose), legs straight and separated, feet visible.
+Young evil anime villain boy, realistic detailed face, sharp jawline, pale
+skin, glowing red eyes with slit pupils, angry eyebrows, small fangs in a
+smirk, pointed ears, two curved dark-red horns, long layered black hair
+with dark-red tips falling past shoulders, realistic hair strands.
+Dark high-collar outfit: deep purple-black long coat with red trim, red
+diamond gem on chest, black belt with metal buckle, armored shoulder
+pauldrons, black gauntlets with claws, dark trousers, black boots with
+red rings. Highly detailed fabric texture, leather, metal.
+Plain solid light-grey background, even studio lighting, no shadows on
+background, no text, no watermark, entire character inside frame with
+margin, photorealistic render, ultra detailed, 8k character sheet style.
+
+Negative: chibi, cute, cartoon, deformed hands, extra fingers, cropped
+feet, side view, dynamic pose, blurry, low detail, watermark, text.
+
+Input rules for the Kaggle job:
+- PNG, square-ish, character fills ~80% height, head-to-boots visible.
+- Transparent background ideal; otherwise plain background (script runs
+  background removal automatically).
+- Front view only for primary run. Optional later: back + side views for
+  Hunyuan3D-2mv multiview variant.
+- Fallback reference already bundled: reference/vex3-full.png
+  (identity matches current Vex, but face is weak — expect weak face out).
