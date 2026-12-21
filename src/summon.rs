@@ -672,7 +672,7 @@ mod win {
             {
                 // A panicking callback must not kill the loop or unwind
                 // across the FFI-adjacent message pump.
-                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| callback()));
+                let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(&callback));
             }
             // SAFETY: `msg` was filled by GetMessageW above.
             unsafe {
