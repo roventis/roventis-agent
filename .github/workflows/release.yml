@@ -1,0 +1,29 @@
+name: Release
+on:
+  push: { tags: ["v*"] }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+      - run: cargo build --release
+      - name: Package + checksums
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist, dist/character | Out-Null
+          Copy-Item target/release/roventis-agent.exe dist/RoventisAgent.exe
+          Copy-Item character/preview.html dist/character/
+          Copy-Item README.md, NOTICE dist/
+          Copy-Item -Recurse skills dist/skills
+          Compress-Archive -Path dist/RoventisAgent.exe, dist/character, dist/README.md, dist/NOTICE, dist/skills -DestinationPath dist/roventis-agent.zip
+          Get-FileHash dist/RoventisAgent.exe -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  RoventisAgent.exe" } | Out-File dist/RoventisAgent.exe.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/RoventisAgent.exe
+            dist/roventis-agent.zip
+            dist/RoventisAgent.exe.sha256
+          generate_release_notes: true

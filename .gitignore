@@ -1,0 +1,12 @@
+/target/
+/dist/
+*.gguf
+*.part
+*.exe
+*.zip
+.env
+*.key
+*.pem
+config.json
+memory.md
+legacy-python/

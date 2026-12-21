@@ -1,0 +1,11 @@
+Roventis Agent
+Copyright (c) 2026 Roventis Technologies. All rights reserved.
+
+No license is granted to use, copy, modify, or distribute this software
+without prior written permission from Roventis Technologies, pending the
+owner's final license decision.
+
+Third-party components retain their own licenses: Three.js (MIT),
+llama.cpp (MIT, downloaded separately), OpenUltron feature inspiration
+(Apache-2.0, see NOTICE). The Qwen model is downloaded separately from
+Hugging Face under its own terms.
