@@ -616,10 +616,7 @@ fn setup_dir() -> std::path::PathBuf {
 
 #[cfg(windows)]
 fn embed_character(ui: &AppWindow, pet: bool) {
-    use raw_window_handle::HasWindowHandle;
-    let Ok(handle) = ui.window().window_handle() else {
-        return;
-    };
+    let handle = ui.window().window_handle();
     let (x, y, w, h) = if pet {
         (0, 0, 260, 340)
     } else {
@@ -663,20 +660,23 @@ fn run_pet() -> Result<(), slint::PlatformError> {
     #[cfg(windows)]
     {
         use raw_window_handle::HasWindowHandle;
-        if let Ok(h) = ui.window().window_handle() {
-            if let raw_window_handle::RawWindowHandle::Win32(w) = h.as_raw() {
-                unsafe {
-                    let hwnd = windows::Win32::Foundation::HWND(w.hwnd.get() as *mut _);
-                    let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
-                        hwnd,
-                        windows::Win32::UI::WindowsAndMessaging::HWND_TOPMOST,
-                        0,
-                        0,
-                        0,
-                        0,
-                        windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE
-                            | windows::Win32::UI::WindowsAndMessaging::SWP_NOSIZE,
-                    );
+        {
+            let h = ui.window().window_handle();
+            if let Ok(raw) = h.window_handle() {
+                if let raw_window_handle::RawWindowHandle::Win32(w) = raw.as_raw() {
+                    unsafe {
+                        let hwnd = windows::Win32::Foundation::HWND(w.hwnd.get() as *mut _);
+                        let _ = windows::Win32::UI::WindowsAndMessaging::SetWindowPos(
+                            hwnd,
+                            windows::Win32::UI::WindowsAndMessaging::HWND_TOPMOST,
+                            0,
+                            0,
+                            0,
+                            0,
+                            windows::Win32::UI::WindowsAndMessaging::SWP_NOMOVE
+                                | windows::Win32::UI::WindowsAndMessaging::SWP_NOSIZE,
+                        );
+                    }
                 }
             }
         }
@@ -684,8 +684,8 @@ fn run_pet() -> Result<(), slint::PlatformError> {
     // Character WebView2 child fills pet window (Windows); fallback label elsewhere.
     #[cfg(windows)]
     {
-        use raw_window_handle::HasWindowHandle;
-        if let Ok(handle) = ui.window().window_handle() {
+        {
+            let handle = ui.window().window_handle();
             let builder = wry::WebViewBuilder::new()
                 .with_bounds(wry::Rect {
                     position: wry::dpi::LogicalPosition::new(0, 44).into(),
