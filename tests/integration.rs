@@ -146,7 +146,7 @@ fn mock_server() -> String {
                 let req = String::from_utf8_lossy(&buf[..n]).to_string();
                 if req.contains("/models") {
                     let body = r#"{"data":[{"id":"mock-qwen-test-only"}]}"#;
-                    let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n\r\n{}",
+                    let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{}",
                                    body.len(), body);
                     return;
                 }
@@ -163,7 +163,7 @@ fn mock_server() -> String {
                 } else {
                     "data: {\"choices\":[{\"delta\":{\"content\":\"Hello \"}}]}\n\ndata: {\"choices\":[{\"delta\":{\"content\":\"mock.\"}}]}\n\ndata: [DONE]\n\n".to_string()
                 };
-                let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{}\r\n0\r\n\r\n",
+                let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n{:x}\r\n{}\r\n0\r\n\r\n",
                                body.len(), body);
             });
         }
