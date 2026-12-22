@@ -17,6 +17,24 @@ no account, no Electron.
 ![Vex Paint-textured front](screenshots/gen-textured-front.png)
 
 
+## v3.2.0 — ultra Vex (octree 512 regen)
+
+Ultra regeneration on Kaggle 2xT4 (shape octree 512, steps 60, 431s;
+Paint texture 4686s): 1,057,798 faces / 844,474 verts / 33.3 MB /
+2048 texture -> **401,962 faces in app** (421,145 verts, ratio 0.38,
+UV-preserved), GLB 13.8 MB, texture contrast/saturation/unsharp +
+1024 bump, v3.1 hard shading kept. Screenshots
+`screenshots/ultra32-{front,face,hand,leg}.png`.
+Honest per-part vs v3.1: dress/trim and leg/boot more detailed;
+hand/fingers now separated (was merged); body shade strong; face
+straight to camera (was tilted down), ears/nose clear; eyes/lips
+still weak/dark (texture limit, no fake features added); vest area
+noisy. Static/unrigged, no lip-sync. Windows launch NOT TESTED,
+RTX fps unmeasured.
+Skills applied v3.2: threejs-lighting/materials/textures/geometry/
+performance, character-model, better-colors, image-enhancer,
+rust/rust-review, github-release-assistant/management.
+
 ## v3.1.0 — character detail pass (anti-clay)
 
 User verdict on v3.0.0: Vex looked like a clay model. Root causes:

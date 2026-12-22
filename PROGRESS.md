@@ -1,5 +1,13 @@
 # Roventis Agent — Progress
 
+## v3.2.0 ultra Vex (2026-12-22)
+Kaggle octree512/steps60 shape 431s + Paint 4686s: 1,057,798 faces
+-> 401,962 in app (ratio 0.38 UV-preserved), GLB 13.8MB, enhanced
+2048 texture + bump, v3.1 shading. Fingers separated, dress/leg
+detailed, face straight, ears/nose clear; eyes/lips weak, vest
+noisy. Screenshots ultra32-*. Windows launch NOT VERIFIED, RTX fps
+unmeasured.
+
 ## v3.1.0 character detail pass (2026-12-22)
 Anti-clay: 120,140 -> 301,862 faces in app (ratio 0.5 from 603,724
 clear-face source, UV-preserved), 2048 texture contrast/saturation/

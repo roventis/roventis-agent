@@ -491,7 +491,7 @@ export component AppWindow inherits Window {
             ScrollView { VerticalLayout {
                 padding: 22px; spacing: 10px;
                 HorizontalLayout { spacing: 10px;
-                    Text { text: "Dashboard · Roventis Agent v3.1.0"; color: #f5eeff; font-size: 22px; font-weight: 900; horizontal-stretch: 1; }
+                    Text { text: "Dashboard · Roventis Agent v3.2.0"; color: #f5eeff; font-size: 22px; font-weight: 900; horizontal-stretch: 1; }
                     GlassBtn { label: "Refresh stats"; width: 130px; clicked => { root.dash-refresh(); } }
                     GlassBtn { label: "Close"; width: 80px; clicked => { root.show-dashboard = false; } }
                 }
