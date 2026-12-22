@@ -135,3 +135,28 @@ Exe 11MB, zip 6.2MB (CI artifact, dist/). Release v2.0.0 via tag workflow.
 - License warning stands: Tencent Community License, commercial OK
   outside EU/UK/South Korea (India OK), >1M MAU separate license.
 - Windows launch / pet / hotkey / voice on user PC: NOT TESTED.
+
+## v2.3.0 — clear-face Vex (2026-12-21)
+- New concept hair tied back, face fully visible
+  (kaggle-vex/reference/concept-clearface.png). Hunyuan3D-2 shape 211 s
+  GPU0 + Paint 1,464 s GPU1, Kaggle 2xT4 sequential.
+  vex-clearface-textured.glb 20,723,872 B, 603,724 faces, 476,716 verts,
+  2048x2048 texture.
+- Decimated preserving UVs (decimate-textured.mjs ratio 0.199):
+  120,140 faces, 128,600 verts, texture 2048 JPEG q88, 4.49 MB GLB.
+  Embedded panel+pet+preview offline (~6.84 MB html); panel GLB byte-equal
+  verified. v2.2.2 GLB kept as vex-textured-v222.glb.
+- Camera pulled back (z 3.32) so boots fit; old glowing-eye overlay
+  removed (texture eyes visible). Face close-up camera lowered.
+- Screenshot verdict (headless Chromium swiftshader, preview.html):
+  screenshots/gen-clearface-front.png + gen-clearface-face.png. Face
+  CLEARLY better than v2.2.2: hair back, both eyes/nose/mouth/ears/horns
+  readable, no hair over face, no pale patch. Honest limit: head tilts
+  down in generated geometry, eyes are dark sockets, close-up stylized
+  not photoreal; static/unrigged, no lip-sync/blink on generated model.
+- Skills: threejs-textures, threejs-loaders, threejs-lighting/materials,
+  character-model, 3d-model-generation/3d-asset-generation (paid routes
+  rejected), github-release-assistant/management, rust/rust-review.
+- License warning stands: Tencent Community License, commercial OK
+  outside EU/UK/South Korea (India OK), >1M MAU separate license.
+- Windows launch / pet / hotkey / voice on user PC: NOT TESTED.

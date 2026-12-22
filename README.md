@@ -34,32 +34,33 @@ browser — Vex renders offline, follows your mouse, click him and he listens.
 
 ## Vex, the character
 
-**v2.2.2 Hunyuan Paint texture on the generated detailed model.** Vex's body is a real generated
-3D mesh: **Hunyuan3D-2** shape + **Paint** texture generation ran on Kaggle
-**2x Tesla T4** (sequential, never pooled; Paint 1,919 s, peak 10.4 GB on
-GPU 1) from an original concept image. The textured mesh (552,678 faces,
-18.8 MB, 2048x2048 base-colour texture) was decimated with UVs preserved
-to 119,930 faces / 4.35 MB GLB (texture kept at 2048, JPEG), embedded
-offline in the character panel, desktop pet and `character/preview.html`.
-This replaces the v2.2.0/v2.2.1 concept colour projection, which was
-mottled; Paint colours are clean (dark coat, red trim/lining, chest gem,
-belt, boots — screenshot-proven front + face). Honest limits: static mesh, no rig —
-motion is whole-body (hover, lean, tilt, mouse-follow turn, speaking bob),
-no mouth lip-sync or blink on this model; the face is partly
-hair-obscured in the generated geometry. The previous procedural Vex
-(real proportions, PBR canvas textures, Forma hard-surface parts, blink,
-lip-sync) remains as a one-click fallback: preview toggle button or
-`?model=procedural`.
+**v2.3.0 clear-face Hunyuan Paint textured model.** Vex's body is a real
+generated 3D mesh: a new concept with hair tied back and face fully visible
+(`kaggle-vex/reference/concept-clearface.png`) ran through **Hunyuan3D-2**
+shape (211 s, GPU 0) + **Paint** texture (1,464 s, GPU 1) on Kaggle
+**2x Tesla T4** (sequential, never pooled). The textured mesh (603,724
+faces, 476,716 verts, 20.7 MB, 2048x2048 base-colour texture) was decimated
+with UVs preserved to 120,140 faces / 128,600 verts / 4.49 MB GLB (texture
+kept at 2048, JPEG q88), embedded offline in the character panel, desktop
+pet and `character/preview.html`. Screenshot verdict vs v2.2.2: face is now
+clearly visible — hair pulled back, both eyes, nose, mouth, pointed ears and
+horns readable, no hair covering the face and no pale cheek patch; coat,
+red trim/lining, chest gem, belt, pants and boots stay clean. Honest limits:
+static mesh, no rig — motion is whole-body (hover, lean, tilt, mouse-follow
+turn, speaking bob), no mouth lip-sync or blink on this model; close-up face
+is generated/stylized, not photoreal. The v2.2.2 textured GLB is kept at
+`character/generated/vex-textured-v222.glb`; the procedural Vex (real
+proportions, PBR canvas textures, Forma hard-surface parts, blink, lip-sync)
+remains as a one-click fallback: preview toggle button or `?model=procedural`.
 
-![Vex Paint-textured face](screenshots/gen-textured-face.png)
+![Vex clear-face front](screenshots/gen-clearface-front.png)
+
+![Vex clear-face close-up](screenshots/gen-clearface-face.png)
 
 Presentation keeps the v2.2.1 clarity pass: bright studio lighting
 (hemisphere + stronger key/fill, ACES exposure 1.24), lighter contrasting
-backdrop, larger character in frame, glowing red eyes aligned to the
-generated head. Honest limit: the face is still partly hair-obscured in
-the generated geometry with a pale patch on one side — cleaner than the
-projection version, not a clear photoreal face. A truly clear face needs
-a new concept with hair pulled back + shape regeneration on Kaggle.
+backdrop, larger character in frame. The v2.2.1/v2.2.2 glowing-eye overlay
+was removed — the clear-face texture eyes are visible as generated.
 
 Alternate asset kept in repo: TripoSR (MIT) vertex-colour model,
 `character/generated/vex-triposr-opt.glb` (164,368 -> 40,000 faces,

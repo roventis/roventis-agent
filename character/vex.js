@@ -625,8 +625,8 @@
       genGroup.visible = useGenerated;
       root.visible = !useGenerated;
       formaGroup.visible = !useGenerated;
-      if (faceClose && useGenerated) { camera.position.set(0.12, 1.70, 0.95); camera.lookAt(0, 1.62, 0); }
-      if (!faceClose) { camera.position.z = useGenerated ? 3.02 : 3.15; camera.position.y = useGenerated ? 1.06 : 1.22; camera.lookAt(0, useGenerated ? 0.94 : 0.96, 0); }
+      if (faceClose && useGenerated) { camera.position.set(0.08, 1.63, 0.92); camera.lookAt(0, 1.60, 0); }
+      if (!faceClose) { camera.position.z = useGenerated ? 3.32 : 3.15; camera.position.y = useGenerated ? 1.02 : 1.22; camera.lookAt(0, useGenerated ? 0.92 : 0.96, 0); }
       return useGenerated ? "generated" : "procedural";
     }
     try {
@@ -636,17 +636,7 @@
           ? { map: geo.userData.map, roughness: 0.62, metalness: 0.04 }
           : { vertexColors: true, roughness: 0.48, metalness: 0.06 }));
         genMesh.castShadow = true;
-        // clarity pass: glowing red eyes on generated head (geometry face is hair-obscured)
-        const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2233 });
-        [-1, 1].forEach((sd) => {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.009, 16, 12), eyeMat);
-          eye.position.set(0.052 * sd, 0.835, 0.262); eye.scale.set(1.25, 0.72, 0.55);
-          genMesh.add(eye);
-          const glow = new THREE.Mesh(new THREE.SphereGeometry(0.020, 16, 12),
-            new THREE.MeshBasicMaterial({ color: 0xff2a3c, transparent: true, opacity: 0.10,
-              blending: THREE.AdditiveBlending, depthWrite: false }));
-          glow.position.copy(eye.position); genMesh.add(glow);
-        });
+        // clear-face v2.3.0: texture eyes visible, no overlay eyes
         genMesh.scale.setScalar(0.95); genMesh.position.y = 0.86;
         genGroup.add(genMesh);
         const key2 = new THREE.DirectionalLight(0xffffff, 2.4);
