@@ -20,6 +20,9 @@ BOOT = """
   window.vexSetState = (s, t) => vex.setState(s, t || "");
   window.vexSay = (t) => vex.say(t);
   window.vexReduced = (v) => vex.setReducedMotion(!!v);
+  window.vexEmote = (n) => vex.emote(n);
+  window.vexSkin = (n) => vex.setSkin(n);
+  window.vexHistory = () => vex.getHistory();
   const q = new URLSearchParams(location.search);
   const lines = {idle:"I am Vex. Command me.",listening:"Speak. I am listening, mortal.",
     thinking:"Hmm. Even demons must think.",speaking:"Your PC is mine now. Kidding. Mostly.",
@@ -29,6 +32,8 @@ BOOT = """
   if (q.get("state")) vex.setState(q.get("state"), lines[q.get("state")] || "");
   else if (!window.__vexPanel) vex.say(lines.idle, 5000);
   if (q.get("reduced")) vex.setReducedMotion(true);
+  if (q.get("skin")) vex.setSkin(q.get("skin"));
+  if (q.get("emote")) setTimeout(() => vex.emote(q.get("emote")), 500);
   document.dispatchEvent(new Event("vex-ready"));
 </script>"""
 
@@ -51,12 +56,20 @@ PREVIEW = """<!doctype html>
   button{background:rgba(255,255,255,.06);color:#f5eeff;border:1px solid rgba(255,255,255,.16);
     padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600}
   button:hover{border-color:#ff5c6c;color:#ff8f9c} button.on{background:#ff2a3c;border-color:#ff2a3c;color:#fff}
+  .lbl{width:100%;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#9d8ab8;margin-top:6px}
+  .note{font-size:12px;color:#9d8ab8;max-width:640px;margin:14px auto 0}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:-1px}
 </style></head><body>
 <div class="wrap">
   <h1><b>VEX</b> · ROVENTIS AGENT</h1>
   <p>Generated detailed demon (Hunyuan3D-2 on Kaggle 2xT4). Move your mouse — he watches. Click him — he listens.</p>
   <div id="stage"></div>
   <div class="row" id="states"></div>
+  <div class="row" id="skins"></div>
+  <div class="row" id="emotes"></div>
+  <p class="note">Skins are colour tints on the same outfit geometry (not new outfits).
+  The generated model is static/unrigged, so emotes are whole-body motion + aura/light colour — no lip-sync.
+  Speech history is listed inside the stage (bottom-left).</p>
 </div>
 __BOOT__
 <script>
@@ -71,6 +84,28 @@ __BOOT__
       b.onclick = () => { row.querySelectorAll("button").forEach(x => x.classList.remove("on"));
         b.classList.add("on"); window.vex.setState(s, window.__vexLines[s]); };
       row.appendChild(b);
+    });
+    const skinRow = document.getElementById("skins");
+    const sl = document.createElement("div"); sl.className = "lbl";
+    sl.textContent = "Skin tint — same outfit, new colour"; skinRow.appendChild(sl);
+    const swatch = {crimson:"#ff2a3c",violet:"#8b5cf6",emerald:"#10b981",gold:"#f59e0b",frost:"#38bdf8"};
+    window.vex.skins.forEach((name) => {
+      const b = document.createElement("button");
+      b.innerHTML = '<span class="sw" style="background:' + swatch[name] + '"></span>' +
+        name[0].toUpperCase() + name.slice(1);
+      if (window.vex.getSkin() === name) b.className = "on";
+      b.onclick = () => { skinRow.querySelectorAll("button").forEach(x => x.classList.remove("on"));
+        b.classList.add("on"); window.vexSkin(name); };
+      skinRow.appendChild(b);
+    });
+    const emRow = document.getElementById("emotes");
+    const el = document.createElement("div"); el.className = "lbl";
+    el.textContent = "Emote — whole-body motion + aura"; emRow.appendChild(el);
+    window.vex.emotes.forEach((name) => {
+      const b = document.createElement("button");
+      b.textContent = name[0].toUpperCase() + name.slice(1);
+      b.onclick = () => window.vexEmote(name);
+      emRow.appendChild(b);
     });
   });
 </script></body></html>

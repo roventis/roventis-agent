@@ -6,6 +6,7 @@
 pub mod agent;
 pub mod browser;
 pub mod config;
+pub mod detail;
 pub mod extras;
 pub mod instant;
 pub mod llm;

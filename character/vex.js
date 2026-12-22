@@ -4,8 +4,16 @@
    buckle, clasp, aura ring) modeled in Forma (GPL-3.0, build-time only)
    and embedded as geometry data (window.__VEX_FORMA_PARTS).
    Honest label: procedural realistic-stylized, not a scanned photoreal human.
-   initVex(THREE, container, {onClick}) -> {setState, say, setReducedMotion, dispose}
-   States: idle listening thinking speaking tool approval error pilot */
+   initVex(THREE, container, {onClick}) -> {setState, say, setReducedMotion,
+     dispose, setModel, getModel, getState, emote, getEmote, setSkin, getSkin,
+     getHistory, clearHistory, skins, emotes}
+   States: idle listening thinking speaking tool approval error pilot
+   Skins (colour TINTS on the same outfit geometry, not new outfits):
+     crimson (default) violet emerald gold frost
+   Emotes (whole-body motion + aura/light colour; the generated model is
+     static/unrigged, so no limb animation and no fake lip-sync):
+     wave laugh angry celebrate sleep
+   Every say() line is kept in a speech-history panel (last lines). */
 (function () {
   "use strict";
   function initVex(THREE, container, opts) {
@@ -529,13 +537,63 @@
       "transition:opacity .18s,transform .18s;box-shadow:0 6px 24px rgba(255,42,60,.35);z-index:5";
     if (getComputedStyle(container).position === "static") container.style.position = "relative";
     container.appendChild(bubble);
+
+    /* speech history: every line say() shows, listed in a small panel.
+       Expanded in preview, collapsed to a toggle in the panel/pet view. */
+    const history = [];
+    const histEl = document.createElement("div");
+    histEl.className = "vex-history";
+    histEl.style.cssText = "position:absolute;left:8px;bottom:8px;z-index:6;max-width:74%;" +
+      "background:rgba(18,8,28,.88);color:#e9defc;border:1px solid var(--vex-accent,rgba(255,92,108,.55));" +
+      "border-radius:12px;padding:6px 9px;font:500 11px/1.45 system-ui,sans-serif;" +
+      "box-shadow:0 6px 20px rgba(0,0,0,.45)";
+    histEl.innerHTML = '<div style="display:flex;gap:8px;align-items:center;justify-content:space-between">' +
+      '<b style="letter-spacing:.08em;font-size:10px;opacity:.85">SPEECH HISTORY</b>' +
+      '<button type="button" data-vex-clear style="background:none;border:0;color:inherit;cursor:pointer;' +
+      'font:inherit;font-size:10px;opacity:.7;padding:0">clear</button></div>' +
+      '<ul data-vex-lines style="list-style:none;margin:4px 0 0;padding:0;max-height:96px;overflow-y:auto"></ul>';
+    const histToggle = document.createElement("button");
+    histToggle.type = "button"; histToggle.textContent = "history";
+    histToggle.style.cssText = "position:absolute;right:8px;bottom:8px;z-index:6;cursor:pointer;" +
+      "background:rgba(18,8,28,.85);color:#e9defc;border:1px solid var(--vex-accent,rgba(255,92,108,.55));" +
+      "border-radius:999px;padding:3px 10px;font:600 10px system-ui,sans-serif";
+    let histOpen = !window.__vexPanel && opts.history !== false;
+    function renderHistory() {
+      histEl.style.display = histOpen ? "block" : "none";
+      const ul = histEl.querySelector("[data-vex-lines]");
+      ul.innerHTML = "";
+      if (!history.length) {
+        const li = document.createElement("li"); li.textContent = "No lines yet.";
+        li.style.opacity = ".6"; ul.appendChild(li); return;
+      }
+      history.slice(-8).forEach((h) => {
+        const li = document.createElement("li");
+        const time = new Date(h.at).toLocaleTimeString([], { hour12: false });
+        li.innerHTML = '<span style="opacity:.55"></span> <span></span>';
+        li.children[0].textContent = time;
+        li.children[1].textContent = h.text;
+        if (h.kind && h.kind !== "say") li.children[1].style.opacity = ".85";
+        ul.appendChild(li);
+      });
+      ul.scrollTop = ul.scrollHeight;
+    }
+    histToggle.addEventListener("click", () => { histOpen = !histOpen; renderHistory(); });
+    histEl.querySelector("[data-vex-clear]").addEventListener("click", () => {
+      history.length = 0; renderHistory();
+    });
+    if (opts.history !== false) { container.appendChild(histEl); container.appendChild(histToggle); }
+    renderHistory();
+
     let bubbleTimer = 0;
-    function say(text, ms) {
+    function say(text, ms, kind) {
       if (!text) { bubble.style.opacity = "0"; return; }
       bubble.textContent = text;
       bubble.style.opacity = "1"; bubble.style.transform = "translateX(-50%) scale(1)";
       clearTimeout(bubbleTimer);
       bubbleTimer = setTimeout(() => { bubble.style.opacity = "0"; }, ms || 4200);
+      history.push({ text: String(text), at: Date.now(), kind: kind || "say" });
+      if (history.length > 30) history.splice(0, history.length - 30);
+      renderHistory();
     }
 
     const STATES = {
@@ -645,13 +703,95 @@
       }
     } catch (e) { genMesh = null; }
 
+    /* ---------- skins: colour tints, same outfit geometry ----------
+       tint multiplies the generated model's texture (and the procedural
+       coat/cape maps); accent drives aura particles, rim light, glow
+       sprites, gem, bubble/history border and the backdrop gradient. */
+    const SKINS = {
+      crimson: { label: "Crimson", tint: 0xffffff, accent: 0xff2a3c, aura: 0xff4455,
+        accentCss: "#ff5c6c", glow: ["rgba(255,90,100,0.95)", "rgba(255,42,60,0.35)"],
+        backdrop: ["rgba(255,120,140,.30)", "rgba(180,140,255,.28)", "rgba(70,45,110,.55)"] },
+      violet: { label: "Violet", tint: 0xd8bfff, accent: 0x8b5cf6, aura: 0xa78bfa,
+        accentCss: "#a78bfa", glow: ["rgba(196,165,255,0.95)", "rgba(139,92,246,0.35)"],
+        backdrop: ["rgba(167,139,250,.34)", "rgba(124,58,237,.30)", "rgba(43,16,85,.60)"] },
+      emerald: { label: "Emerald", tint: 0xb8f4cf, accent: 0x10b981, aura: 0x34d399,
+        accentCss: "#34d399", glow: ["rgba(110,255,190,0.95)", "rgba(16,185,129,0.35)"],
+        backdrop: ["rgba(52,211,153,.30)", "rgba(13,148,136,.28)", "rgba(6,50,42,.60)"] },
+      gold: { label: "Gold", tint: 0xffe1a0, accent: 0xf59e0b, aura: 0xfbbf24,
+        accentCss: "#fbbf24", glow: ["rgba(255,220,130,0.95)", "rgba(245,158,11,0.35)"],
+        backdrop: ["rgba(251,191,36,.30)", "rgba(217,119,6,.26)", "rgba(69,39,6,.60)"] },
+      frost: { label: "Frost", tint: 0xc4e8ff, accent: 0x38bdf8, aura: 0x7dd3fc,
+        accentCss: "#7dd3fc", glow: ["rgba(190,235,255,0.95)", "rgba(56,189,248,0.35)"],
+        backdrop: ["rgba(125,211,252,.32)", "rgba(59,130,246,.28)", "rgba(10,35,70,.60)"] },
+    };
+    /* ---------- emotes: whole-body motion + aura/light ----------
+       The generated model is static/unrigged: no limb rig, no lip-sync.
+       Procedural fallback additionally raises its arms / moves brows. */
+    const EMOTES = {
+      wave:      { label: "Wave",      ms: 2200, color: 0x38bdf8, line: "Well, hello, mortal." },
+      laugh:     { label: "Laugh",     ms: 2400, color: 0xfbbf24, line: "Ha! Delicious." },
+      angry:     { label: "Angry",     ms: 2000, color: 0xff3b1e, line: "You dare?" },
+      celebrate: { label: "Celebrate", ms: 2600, color: 0xe879f9, line: "Victory is mine." },
+      sleep:     { label: "Sleep",     ms: 4200, color: 0x6366f1, line: "Zzz... five more centuries." },
+    };
+    let skin = "crimson", activeEmote = null, emoteStart = 0;
     let state = "idle", cfg = STATES.idle, reduced = false;
+
+    function refreshColors() {
+      if (activeEmote) { // emote colour wins while it plays
+        pMat.color.setHex(EMOTES[activeEmote].color);
+        rim.color.setHex(EMOTES[activeEmote].color);
+        return;
+      }
+      // skin is the base; the state colour tints it (more when not idle)
+      const mix = state === "idle" ? 0.15 : 0.45;
+      pMat.color.setHex(SKINS[skin].aura).lerp(new THREE.Color(cfg.aura), mix);
+      rim.color.setHex(SKINS[skin].accent).lerp(new THREE.Color(cfg.ring), mix);
+    }
+    function setSkin(name) {
+      name = String(name || "").toLowerCase();
+      if (!SKINS[name]) return skin;
+      skin = name;
+      const s = SKINS[skin];
+      if (genMesh) genMesh.material.color.setHex(s.tint);
+      coatMat.color.setHex(s.tint); capeMat.color.setHex(s.tint);
+      trimMat.color.setHex(s.accent);
+      gem.material.color.setHex(s.accent); gem.material.emissive.setHex(s.accent);
+      const tex = glowTexture(s.glow[0], s.glow[1]);
+      [ringGlow, gemGlow, eyeL.glow, eyeR.glow].forEach((g) => { g.material.map = tex; g.material.needsUpdate = true; });
+      pMat.map = tex; pMat.needsUpdate = true;
+      halo.material.map = glowTexture(s.glow[0].replace("0.95", "0.45"),
+        s.glow[1].replace("0.35", "0.14"));
+      halo.material.color.setHex(0xffffff); halo.material.needsUpdate = true;
+      container.style.background = "radial-gradient(460px 460px at 50% 42%," +
+        s.backdrop[0] + "," + s.backdrop[1] + " 55%," + s.backdrop[2] + ")";
+      container.style.setProperty("--vex-accent", s.accentCss);
+      container.dataset.vexSkin = skin;
+      bubble.style.borderColor = s.accentCss;
+      try { localStorage.setItem("vex-skin", skin); } catch (e) { /* private mode */ }
+      refreshColors();
+      return skin;
+    }
+    function emote(name) {
+      name = String(name || "").toLowerCase();
+      if (!EMOTES[name]) return null;
+      activeEmote = name; emoteStart = performance.now();
+      refreshColors();
+      say(EMOTES[name].line, Math.min(EMOTES[name].ms, 3400), "emote");
+      return name;
+    }
+    // restore last skin (query ?skin= in the boot script overrides after)
+    try {
+      const saved = localStorage.getItem("vex-skin");
+      if (saved && SKINS[saved]) setSkin(saved); else setSkin("crimson");
+    } catch (e) { setSkin("crimson"); }
+
     function setState(name, bubbleText) {
       if (!STATES[name]) name = "idle";
       state = name; cfg = STATES[name];
       [eyeL, eyeR].forEach((e) => { e.glow.material.opacity = cfg.glow; e.ret.visible = name === "pilot"; });
-      pMat.color.setHex(cfg.aura); rim.color.setHex(cfg.ring);
-      if (bubbleText) say(bubbleText);
+      refreshColors();
+      if (bubbleText) say(bubbleText, undefined, "state");
     }
 
     let mx = 0, my = 0;
@@ -673,26 +813,77 @@
     if (window.ResizeObserver) new ResizeObserver(resize).observe(container);
 
     const clock = new THREE.Clock();
+    const genBase = { x: 0, y: 0, z: 0 }; // mouse/state rotation, emote adds on top
     let blinkAt = 1.6, blinkPhase = -1, raf = 0, lastFrame = 0;
     const lerp = (a, b, t) => a + (b - a) * t;
     function animate(now) {
       raf = requestAnimationFrame(animate);
-      if (now - lastFrame < 33 && state === "idle") return; // fps cap idle (pet-friendly)
+      if (now - lastFrame < 33 && state === "idle" && !activeEmote) return; // fps cap idle (pet-friendly)
       lastFrame = now;
       const t = clock.getElapsedTime();
       const motion = reduced ? 0 : 1;
-      root.position.y = Math.sin(t * 1.6) * 0.012 * motion;         // hover float
+      /* emote pose: whole-body offsets (static model, no rig/lip-sync) */
+      const em = { x: 0, y: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1,
+        armL: 0, armR: 0, brow: 0, eye: 1, light: 1, speed: 1 };
+      if (activeEmote) {
+        const dur = EMOTES[activeEmote].ms, p = (now - emoteStart) / dur;
+        if (p >= 1) { activeEmote = null; refreshColors(); }
+        else {
+          const env = Math.sin(Math.PI * Math.min(1, p)); // ease in/out
+          const amp = reduced ? 0.15 : 1;
+          if (activeEmote === "wave") {
+            em.rz = Math.sin(t * 7) * 0.13 * env * amp;
+            em.ry = Math.sin(t * 7) * 0.16 * env * amp;
+            em.y = Math.abs(Math.sin(t * 6)) * 0.03 * env * amp;
+            em.armR = (-2.45 + Math.sin(t * 13) * 0.38) * env * amp; // procedural only
+            em.light = 1.25;
+          } else if (activeEmote === "laugh") {
+            const bounce = Math.abs(Math.sin(t * 11));
+            em.y = bounce * 0.045 * env * amp;
+            em.rx = (Math.sin(t * 11) * 0.07 - 0.04) * env * amp;
+            em.rz = Math.sin(t * 5.5) * 0.05 * env * amp;
+            em.sy = 1 - bounce * 0.03 * env * amp; em.sx = 1 + bounce * 0.02 * env * amp;
+            em.brow = 0.3 * env; em.eye = 1 - 0.35 * env; em.light = 1.35; em.speed = 1.6;
+          } else if (activeEmote === "angry") {
+            em.x = Math.sin(t * 55) * 0.012 * env * amp;
+            em.rz = Math.sin(t * 47) * 0.022 * env * amp;
+            em.rx = 0.10 * env * amp; // lean in
+            em.sx = em.sy = 1 + 0.03 * env * amp;
+            em.brow = -0.8 * env; em.eye = 1 - 0.3 * env; em.light = 1.7; em.speed = 2.2;
+          } else if (activeEmote === "celebrate") {
+            em.y = Math.abs(Math.sin(p * Math.PI * 3)) * 0.16 * amp; // 3 hops
+            em.ry = p * Math.PI * 2 * amp;                            // full spin, lands facing front
+            em.sx = em.sy = 1 + Math.sin(p * Math.PI * 6) * 0.02 * amp;
+            em.armL = 2.6 * env * amp; em.armR = -2.6 * env * amp;   // procedural only
+            em.brow = 0.4 * env; em.light = 1.6; em.speed = 2.4;
+          } else if (activeEmote === "sleep") {
+            const ramp = Math.min(1, p * 4, (1 - p) * 4);
+            em.rz = (0.16 + Math.sin(t * 0.9) * 0.03) * ramp * amp;
+            em.rx = 0.08 * ramp * amp; em.y = -0.03 * ramp * amp;
+            em.eye = 1 - 0.92 * ramp; em.light = 1 - 0.55 * ramp; em.speed = 0.25;
+          }
+        }
+      }
+      rim.intensity = 14 * em.light;
+      root.position.y = Math.sin(t * 1.6) * 0.012 * motion + em.y;   // hover float
+      root.position.x = em.x;
+      root.rotation.set(em.rx, em.ry, em.rz);
+      root.scale.set(em.sx, em.sy, 1);
       if (useGenerated) { // static mesh: whole-body motion, no fake lip-sync
         const talk = state === "speaking" ? Math.abs(Math.sin(t * 9.5)) * 0.02 : 0;
-        genGroup.position.y = Math.sin(t * 1.6) * 0.014 * motion + talk * motion;
-        genGroup.rotation.y = lerp(genGroup.rotation.y, mx * 0.38, 0.06);
-        genGroup.rotation.x = lerp(genGroup.rotation.x, cfg.lean * 0.7 + my * 0.06, 0.06);
-        genGroup.rotation.z = lerp(genGroup.rotation.z, cfg.tilt * 0.55 + Math.sin(t * 1.2) * 0.012 * motion, 0.06);
+        genGroup.position.y = Math.sin(t * 1.6) * 0.014 * motion + talk * motion + em.y;
+        genGroup.position.x = em.x;
+        genBase.y = lerp(genBase.y, mx * 0.38, 0.06);
+        genBase.x = lerp(genBase.x, cfg.lean * 0.7 + my * 0.06, 0.06);
+        genBase.z = lerp(genBase.z, cfg.tilt * 0.55 + Math.sin(t * 1.2) * 0.012 * motion, 0.06);
+        genGroup.rotation.set(genBase.x + em.rx, genBase.y + em.ry, genBase.z + em.rz);
         const br = 1 + Math.sin(t * 2.2) * 0.005 * motion;
-        genGroup.scale.set(1, br, 1);
+        genGroup.scale.set(em.sx, br * em.sy, 1);
       }
       body.scale.y = 1 + Math.sin(t * 2.2) * 0.006 * motion;          // breathing
       formaGroup.position.y = root.position.y;
+      formaGroup.position.x = em.x;
+      formaGroup.rotation.set(em.rx, em.ry, em.rz);
       const shake = state === "error" ? Math.sin(t * 22) * 0.04 : 0;
       head.rotation.y = lerp(head.rotation.y, mx * 0.42 + shake, 0.07);
       head.rotation.x = lerp(head.rotation.x, my * 0.18 + cfg.lean, 0.07);
@@ -702,8 +893,8 @@
       [eyeL, eyeR].forEach((e) => {
         e.iris.position.x = mx * 0.006 + dart; e.pupil.position.x = mx * 0.0065 + dart;
         e.iris.position.y = lookY; e.pupil.position.y = lookY;
-        e.brow.position.y = 0.012 + cfg.brow * 0.008;
-        e.brow.rotation.z = cfg.brow * -0.18 * (e === eyeL ? -1 : 1);
+        e.brow.position.y = 0.012 + (cfg.brow + em.brow) * 0.008;
+        e.brow.rotation.z = (cfg.brow + em.brow) * -0.18 * (e === eyeL ? -1 : 1);
       });
       if (t > blinkAt && blinkPhase < 0) blinkPhase = 0;
       let blinkY = 1;
@@ -712,7 +903,7 @@
         blinkY = Math.max(0.05, Math.abs(Math.cos(blinkPhase * Math.PI)));
         if (blinkPhase >= 1) { blinkPhase = -1; blinkAt = t + 1.9 + Math.random() * 2.6; }
       }
-      [eyeL, eyeR].forEach((e) => { e.eye.scale.y = cfg.eyeY * blinkY; });
+      [eyeL, eyeR].forEach((e) => { e.eye.scale.y = cfg.eyeY * blinkY * em.eye; });
       let open = 0.14;
       if (cfg.mouth > 0) {
         const n = Math.abs(Math.sin(t * 13.7) * 0.6 + Math.sin(t * 23.1 + 1.3) * 0.4);
@@ -723,7 +914,8 @@
       lowerLip.position.y = -0.009 - open * 0.008;
       const gest = state === "tool" ? Math.sin(t * 9) * 0.35
         : state === "speaking" ? Math.sin(t * 4.2) * 0.16 : Math.sin(t * 1.6) * 0.05;
-      arms[0].rotation.z = 0.10 + gest * motion; arms[1].rotation.z = -0.10 - gest * motion;
+      arms[0].rotation.z = 0.10 + gest * motion + em.armL;
+      arms[1].rotation.z = -0.10 - gest * motion + em.armR;
       arms[0].rotation.x = Math.sin(t * 1.6) * 0.04 * motion;
       arms[1].rotation.x = -Math.sin(t * 1.6) * 0.04 * motion;
       hairCards.forEach((c, i) => {
@@ -740,10 +932,10 @@
       const pulse = 1 + Math.sin(t * (state === "listening" ? 7 : 3.2)) * 0.14;
       gem.scale.setScalar(pulse); gem.rotation.y = t * 1.4;
       gemGlow.material.opacity = 0.6 + Math.sin(t * 3.2) * 0.25;
-      halo.material.opacity = 0.65 + Math.sin(t * 1.7) * 0.16;
+      halo.material.opacity = (0.65 + Math.sin(t * 1.7) * 0.16) * (activeEmote ? em.light : 1);
       for (let i = 0; i < P; i++) {
         const s = pSeed[i];
-        s.y += 0.0022 * s.s * cfg.speed * (reduced ? 0.15 : 1);
+        s.y += 0.0022 * s.s * cfg.speed * em.speed * (reduced ? 0.15 : 1);
         if (s.y > 1.95) s.y = 0;
         const a = s.a + t * 0.5 * cfg.speed * motion;
         pPos[i * 3] = Math.cos(a) * s.r;
@@ -756,7 +948,13 @@
     requestAnimationFrame(animate);
     setState("idle");
     return {
-      setState, say, setModel,
+      setState, say, setModel, emote, setSkin,
+      getState() { return state; },
+      getEmote() { return activeEmote; },
+      getSkin() { return skin; },
+      skins: Object.keys(SKINS), emotes: Object.keys(EMOTES),
+      getHistory() { return history.map((h) => ({ ...h })); },
+      clearHistory() { history.length = 0; renderHistory(); },
       getModel() { return useGenerated ? "generated" : "procedural"; },
       setReducedMotion(v) { reduced = !!v; },
       dispose() { cancelAnimationFrame(raf); renderer.dispose(); container.removeChild(renderer.domElement); },

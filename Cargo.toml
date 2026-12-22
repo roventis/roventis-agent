@@ -1,6 +1,6 @@
 [package]
 name = "roventis-agent"
-version = "2.3.0"
+version = "3.0.0"
 edition = "2021"
 description = "One lightweight native Rust agent: chat, computer, coding, browser, multi-agent, voice, Pilot. Local Qwen3-8B GGUF."
 publish = false

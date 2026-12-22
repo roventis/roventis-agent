@@ -148,6 +148,34 @@ export component AppWindow inherits Window {
     callback memory-toggled(bool);
     callback start-windows-toggled(bool);
     callback min-tray-toggled(bool);
+    // v3 detail
+    in-out property <bool> show-dashboard: false;
+    in-out property <bool> show-palette: false;
+    in-out property <bool> show-help: false;
+    in-out property <bool> show-onboard: false;
+    in-out property <string> dash-text: "";
+    in-out property <string> toast: "";
+    in-out property <string> palette-query: "";
+    in-out property <[string]> palette-items;
+    in-out property <string> doc-query: "";
+    in-out property <string> sched-title: "";
+    in-out property <string> sched-minutes: "60";
+    in-out property <string> attach-path: "";
+    in-out property <string> session-query: "";
+    in-out property <string> reply-stats: "";
+    callback dash-refresh();
+    callback diagnostics();
+    callback doc-search();
+    callback export-chat(string);
+    callback sched-add();
+    callback model-switch();
+    callback palette-filter(string);
+    callback palette-pick(int);
+    callback session-search(string);
+    callback attach-file();
+    callback vex-skin(string);
+    callback vex-emote(string);
+    callback onboard-done();
 
     // ambient glow orbs (gradient-design / glassmorphism depth)
     Rectangle { x: -140px; y: -160px; width: 460px; height: 460px; border-radius: 230px;
@@ -198,6 +226,14 @@ export component AppWindow inherits Window {
                         animate background { duration: 200ms; } }
                 }
                 GlassBtn { label: "+  New chat"; primary: true; clicked => { root.new-chat(); } }
+                LineEdit { text <=> root.session-query; placeholder-text: "Search sessions…";
+                           edited(t) => { root.session-search(t); } }
+                HorizontalLayout { spacing: 4px;
+                    for sk in ["crimson", "violet", "emerald", "gold", "frost"]: Pill {
+                        label: sk; active: false; clicked => { root.vex-skin(sk); } } }
+                HorizontalLayout { spacing: 4px;
+                    for em in ["wave", "laugh", "angry", "celebrate", "sleep"]: Pill {
+                        label: em; active: false; clicked => { root.vex-emote(em); } } }
                 ListView {
                     vertical-stretch: 1;
                     for title[i] in root.sessions: Rectangle {
@@ -233,6 +269,9 @@ export component AppWindow inherits Window {
                     clicked => { root.mode = m; root.mode-changed(m); }
                 }
                 Rectangle { horizontal-stretch: 1; }
+                GlassBtn { label: "Dashboard"; width: 105px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
+                GlassBtn { label: "Ctrl+K"; width: 75px; clicked => { root.show-palette = true; root.palette-filter(""); } }
+                GlassBtn { label: "?"; width: 40px; clicked => { root.show-help = true; } }
                 GlassBtn { label: "What's on screen?"; width: 150px; clicked => { root.screen(); } }
             }
             HorizontalLayout {
@@ -338,6 +377,12 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+            HorizontalLayout { spacing: 8px;
+                LineEdit { text <=> root.attach-path; horizontal-stretch: 1;
+                           placeholder-text: "Attach file path (preview into message)…"; }
+                GlassBtn { label: "Attach"; width: 80px; clicked => { root.attach-file(); } }
+                Text { text: root.reply-stats; color: #c4b5fd; font-size: 11px; vertical-alignment: center; }
+            }
             Text { text: root.status; color: #8d7fa8; font-size: 11px; overflow: elide; }
         }
     }
@@ -430,6 +475,102 @@ export component AppWindow inherits Window {
             }
         }
     }
+    if root.toast != "": Rectangle {
+        x: (parent.width - 420px) / 2; y: 18px; width: 420px; height: 42px;
+        background: #2c1c4af2; border-radius: 12px; border-width: 1px; border-color: #8b5cf6;
+        Text { text: root.toast; color: #f5eeff; font-size: 13px; font-weight: 700;
+               horizontal-alignment: center; vertical-alignment: center; }
+        TouchArea { clicked => { root.toast = ""; } }
+    }
+    if root.show-dashboard: Rectangle {
+        background: #05030acc;
+        Rectangle {
+            width: 860px; height: 680px; x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: #150d26f2; border-radius: 20px; border-color: #ff5c6c66; border-width: 1px;
+            ScrollView { VerticalLayout {
+                padding: 22px; spacing: 10px;
+                HorizontalLayout { spacing: 10px;
+                    Text { text: "Dashboard · Roventis Agent v3.0.0"; color: #f5eeff; font-size: 22px; font-weight: 900; horizontal-stretch: 1; }
+                    GlassBtn { label: "Refresh stats"; width: 130px; clicked => { root.dash-refresh(); } }
+                    GlassBtn { label: "Close"; width: 80px; clicked => { root.show-dashboard = false; } }
+                }
+                Text { text: root.dash-text; color: #e9e2ff; font-size: 13px; wrap: word-wrap; }
+                Text { text: "DOCUMENT SEARCH (local RAG-lite, workspace)"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                HorizontalLayout { spacing: 8px;
+                    LineEdit { text <=> root.doc-query; horizontal-stretch: 1; placeholder-text: "Search documents/code in workspace…"; }
+                    GlassBtn { label: "Search docs"; primary: true; width: 130px; clicked => { root.doc-search(); } }
+                }
+                Text { text: "SCHEDULED TASK (runs prompt on interval while app open)"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                HorizontalLayout { spacing: 8px;
+                    LineEdit { text <=> root.sched-title; horizontal-stretch: 1; placeholder-text: "Prompt, e.g. morning brief"; }
+                    LineEdit { text <=> root.sched-minutes; width: 90px; placeholder-text: "minutes"; }
+                    GlassBtn { label: "Schedule"; width: 110px; clicked => { root.sched-add(); } }
+                }
+                HorizontalLayout { spacing: 8px;
+                    GlassBtn { label: "Run diagnostics"; width: 160px; clicked => { root.diagnostics(); } }
+                    GlassBtn { label: "Switch GGUF model"; width: 170px; clicked => { root.model-switch(); } }
+                    GlassBtn { label: "Export chat .md"; width: 150px; clicked => { root.export-chat("md"); } }
+                    GlassBtn { label: "Export chat .html"; width: 160px; clicked => { root.export-chat("html"); } }
+                }
+                Text { text: "About: local-first Rust agent. Chat/Computer/Coding/Browser/Pilot/Multi-Agent, evil voice, memory brain, skills, desktop pet Vex (Hunyuan3D-2 clear-face, Kaggle 2xT4). Approvals + sandbox always on; passwords/cards/OTP are typed by you only. Data: %APPDATA%\\RoventisAgent (config, sessions, memory, audit, scheduled).";
+                       color: #8d7fa8; font-size: 11px; wrap: word-wrap; }
+            } }
+        }
+    }
+    if root.show-palette: Rectangle {
+        background: #05030a99;
+        Rectangle {
+            width: 560px; height: 480px; x: (parent.width - self.width) / 2; y: 90px;
+            background: #1a1130f5; border-radius: 18px; border-color: #8b5cf6; border-width: 1px;
+            VerticalLayout { padding: 16px; spacing: 10px;
+                Text { text: "Command palette"; color: #f5eeff; font-size: 18px; font-weight: 900; }
+                LineEdit { text <=> root.palette-query; placeholder-text: "Type to filter commands…";
+                           edited(t) => { root.palette-filter(t); } }
+                ListView { vertical-stretch: 1;
+                    for item[i] in root.palette-items: Rectangle {
+                        height: 40px; border-radius: 10px; background: #241233;
+                        Text { text: item; color: #f5eeff; x: 12px; width: parent.width - 20px;
+                               font-size: 13px; vertical-alignment: center; overflow: elide; }
+                        TouchArea { clicked => { root.palette-pick(i); } }
+                    }
+                }
+                GlassBtn { label: "Close (Esc in preview)"; width: 180px; clicked => { root.show-palette = false; } }
+            }
+        }
+    }
+    if root.show-help: Rectangle {
+        background: #05030acc;
+        Rectangle {
+            width: 560px; height: 520px; x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: #150d26f2; border-radius: 20px; border-color: #8b5cf655; border-width: 1px;
+            VerticalLayout { padding: 22px; spacing: 10px;
+                Text { text: "Keyboard + help"; color: #f5eeff; font-size: 22px; font-weight: 900; }
+                Text { text: "Alt+Space — summon/hide Vex anywhere (Windows)\nCtrl+K button — command palette (filter + click)\nEsc-Esc — stop Pilot immediately\nMic button / click Vex — push to talk\nWake word: say Roventis (Settings)\nInstant commands: open chrome · volume up · remind me in 10 minutes to … · morning brief\nModes: Chat / Computer / Coding / Browser / Pilot / Multi-Agent\nSkins + emotes: sidebar pills (tint + whole-body motion)\nDashboard: live stats, diagnostics, doc search, scheduled tasks, model switch, export, audit + screenshots\nSafety: approvals show exact action; sandbox = workspace root; Vex never types passwords, cards or OTP.";
+                       color: #e9e2ff; font-size: 13px; wrap: word-wrap; }
+                GlassBtn { label: "Close"; primary: true; width: 110px; clicked => { root.show-help = false; } }
+            }
+        }
+    }
+    if root.show-onboard: Rectangle {
+        background: #05030ad9;
+        Rectangle {
+            width: 620px; height: 480px; x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: #150d26f5; border-radius: 22px; border-color: #ff5c6c88; border-width: 1px;
+            VerticalLayout { padding: 26px; spacing: 12px;
+                Text { text: "I am Vex. Welcome, mortal."; color: #f5eeff; font-size: 26px; font-weight: 900; }
+                Text { text: "1. Model: one-click setup downloads Qwen3-8B (5.49 GB) + llama.cpp runner, only on your click. Or use LM Studio / KoboldCpp.\n2. Talk: type, mic, wake word, or Alt+Space anywhere.\n3. Modes: Chat, Computer, Coding, Browser, Pilot, Multi-Agent.\n4. Safety: every shell/write/click approval shows the exact action. Passwords/cards/OTP: you type them, never Vex.\n5. Detail: Dashboard for live stats, diagnostics, doc search, scheduled tasks, export. Ctrl+K palette for everything.";
+                       color: #e9e2ff; font-size: 14px; wrap: word-wrap; }
+                HorizontalLayout { spacing: 10px;
+                    GlassBtn { label: "Set up model"; primary: true; width: 170px;
+                               clicked => { root.show-onboard = false; root.show-setup = true; root.setup-detect(); } }
+                    GlassBtn { label: "Start chatting"; width: 170px; clicked => { root.onboard-done(); } }
+                }
+            }
+        }
+    }
 }
 export component PetWindow inherits Window {
     title: "Vex";
@@ -512,6 +653,9 @@ struct State {
     runner: Option<roventis_agent::setup::Runner>,
     pet_child: Option<std::process::Child>,
     last_release: Option<roventis_agent::update::ReleaseInfo>,
+    session_filter: String,
+    palette_actions: Vec<String>,
+    gguf_cycle: usize,
 }
 
 thread_local! {
@@ -531,10 +675,18 @@ fn mode_key(label: &str) -> &'static str {
 }
 
 fn refresh(ui: &AppWindow, st: &State) {
+    let q = st.session_filter.to_lowercase();
     let sessions: Vec<SharedString> = st
         .store
         .sessions
         .iter()
+        .filter(|s| {
+            q.is_empty()
+                || s.title.to_lowercase().contains(&q)
+                || s.messages
+                    .iter()
+                    .any(|(_, c)| c.to_lowercase().contains(&q))
+        })
         .map(|s| s.title.clone().into())
         .collect();
     ui.set_sessions(ModelRc::new(VecModel::from(sessions)));
@@ -599,6 +751,78 @@ fn vex_state(ui: &AppWindow, state: &str, bubble: &str) {
     });
 }
 
+fn vex_js(js: String) {
+    #[cfg(windows)]
+    CHAR_WEBVIEW.with(|w| {
+        if let Some(view) = w.borrow().as_ref() {
+            let _ = view.evaluate_script(&js);
+        }
+    });
+    #[cfg(not(windows))]
+    let _ = js;
+}
+fn toast(ui: &AppWindow, msg: &str) {
+    ui.set_toast(msg.into());
+}
+fn dash_text(st: &State) -> String {
+    use roventis_agent::detail::*;
+    let stats = sys_stats(std::path::Path::new(&st.cfg.workspace_root));
+    let mut out = String::from("SYSTEM (live)\n");
+    for (k, v) in stats.summary_lines() {
+        out.push_str(&format!("{k}: {v}\n"));
+    }
+    out.push_str(&format!(
+        "\nMODEL\nbackend {} · model {} · endpoint {}\nworkspace {}\n",
+        st.cfg.backend, st.cfg.model, st.cfg.endpoint, st.cfg.workspace_root
+    ));
+    let gguf_dir = if st.cfg.gguf_path.is_empty() {
+        setup_dir()
+    } else {
+        std::path::Path::new(&st.cfg.gguf_path)
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(setup_dir)
+    };
+    let models = list_gguf_models(&gguf_dir);
+    out.push_str(&format!("GGUF models found: {}\n", models.len()));
+    for (n, _, gb) in models.iter().take(8) {
+        out.push_str(&format!("  {n} ({gb:.2} GB)\n"));
+    }
+    out.push_str("\nRECENT SESSIONS\n");
+    for sess in st.store.sessions.iter().take(6) {
+        out.push_str(&format!(
+            "  {} ({} msgs)\n",
+            sess.title,
+            sess.messages.len()
+        ));
+    }
+    let tasks = load_scheduled();
+    out.push_str(&format!("\nSCHEDULED TASKS: {}\n", tasks.len()));
+    for t in tasks.iter().take(8) {
+        out.push_str(&format!(
+            "  [{}] {} every {}m next {} id {}\n",
+            if t.enabled { "on" } else { "off" },
+            t.title,
+            t.every_minutes,
+            t.next_run_unix,
+            t.id
+        ));
+    }
+    let shots = screenshot_gallery();
+    out.push_str(&format!("\nSCREENSHOT GALLERY: {} file(s)\n", shots.len()));
+    for f in shots.iter().take(6) {
+        out.push_str(&format!("  {}\n", f.display()));
+    }
+    out.push_str("\nAUDIT TIMELINE (latest)\n");
+    let audit = read_audit_tail(12);
+    if audit.is_empty() {
+        out.push_str("  unavailable: no audit.log yet\n");
+    }
+    for line in audit {
+        out.push_str(&format!("  {line}\n"));
+    }
+    out
+}
 fn all_skills() -> Vec<roventis_agent::skills::Skill> {
     let dir = roventis_agent::config::app_data_dir().join("skills");
     let mut v = roventis_agent::skills::bundled_skills();
@@ -839,6 +1063,9 @@ fn main() -> Result<(), slint::PlatformError> {
         runner: None,
         pet_child: None,
         last_release: None,
+        session_filter: String::new(),
+        palette_actions: Vec::new(),
+        gguf_cycle: 0,
     }));
     UI_STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
     ui.set_mode(agent::mode(&cfg.mode).label.into());
@@ -944,6 +1171,25 @@ fn main() -> Result<(), slint::PlatformError> {
         slint::TimerMode::Repeated,
         std::time::Duration::from_secs(20),
         move || {
+            {
+                let now = chrono::Local::now().timestamp();
+                let mut tasks = roventis_agent::detail::load_scheduled();
+                let due = roventis_agent::detail::due_tasks(&tasks, now);
+                if !due.is_empty() {
+                    for t in &due {
+                        roventis_agent::detail::mark_run(&mut tasks, &t.id, now);
+                    }
+                    let _ = roventis_agent::detail::save_scheduled(&tasks);
+                    if let Some(ui) = ui_weak.upgrade() {
+                        for t in due {
+                            append_msg(&ui, "tool", &format!("Scheduled task: {}", t.title));
+                            if !ui.get_busy() {
+                                start_turn(&ui, &ui_state(), t.prompt.clone());
+                            }
+                        }
+                    }
+                }
+            }
             for text in roventis_agent::extras::due_reminders() {
                 if let Some(ui) = ui_weak.upgrade() {
                     append_msg(&ui, "assistant", &format!("Reminder: {text}"));
@@ -1020,7 +1266,25 @@ fn main() -> Result<(), slint::PlatformError> {
     wire!(on_select_session, |ui: &AppWindow,
                               st: &mut State,
                               idx: i32| {
-        st.current = (idx.max(0) as usize).min(st.store.sessions.len().saturating_sub(1));
+        let q = st.session_filter.to_lowercase();
+        let visible: Vec<usize> = st
+            .store
+            .sessions
+            .iter()
+            .enumerate()
+            .filter(|(_, s)| {
+                q.is_empty()
+                    || s.title.to_lowercase().contains(&q)
+                    || s.messages
+                        .iter()
+                        .any(|(_, c)| c.to_lowercase().contains(&q))
+            })
+            .map(|(i, _)| i)
+            .collect();
+        st.current = visible
+            .get(idx.max(0) as usize)
+            .copied()
+            .unwrap_or_else(|| st.current.min(st.store.sessions.len().saturating_sub(1)));
         refresh(ui, st);
     });
     wire!(
@@ -1175,6 +1439,223 @@ fn main() -> Result<(), slint::PlatformError> {
             });
         });
     }
+
+    // ---------- v3 detail callbacks ----------
+    wire0!(on_dash_refresh, |ui: &AppWindow, st: &mut State, _a: ()| {
+        ui.set_dash_text(dash_text(st).into());
+    });
+    wire0!(on_diagnostics, |ui: &AppWindow, st: &mut State, _a: ()| {
+        let mut out = String::from("DIAGNOSTICS (local, no network)\n");
+        for (name, ok, detail) in roventis_agent::detail::run_diagnostics(&st.cfg) {
+            out.push_str(&format!(
+                "{} {name}: {detail}\n",
+                if ok { "PASS" } else { "FAIL" }
+            ));
+        }
+        ui.set_dash_text(out.into());
+        toast(ui, "Diagnostics done");
+    });
+    wire0!(on_doc_search, |ui: &AppWindow, st: &mut State, _a: ()| {
+        let q = ui.get_doc_query().to_string();
+        let root = std::path::PathBuf::from(&st.cfg.workspace_root);
+        let ui_weak2 = ui.as_weak();
+        ui.set_dash_text("Indexing workspace documents…".into());
+        std::thread::spawn(move || {
+            let chunks = roventis_agent::detail::index_folder(&root, 2000);
+            let hits = roventis_agent::detail::search_docs(&chunks, &q, 10);
+            let mut out = format!(
+                "DOC SEARCH '{q}' — {} chunks indexed, {} hits\n",
+                chunks.len(),
+                hits.len()
+            );
+            for (score, path, snip) in hits {
+                out.push_str(&format!("\n[{score:.2}] {}\n{snip}\n", path.display()));
+            }
+            if out.lines().count() <= 1 {
+                out.push_str("No matches.\n");
+            }
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(ui) = ui_weak2.upgrade() {
+                    ui.set_dash_text(out.into());
+                }
+            });
+        });
+    });
+    wire!(
+        on_export_chat,
+        |ui: &AppWindow, st: &mut State, fmt: SharedString| {
+            if let Some(sess) = st.store.sessions.get(st.current) {
+                let dir = roventis_agent::config::app_data_dir().join("exports");
+                let _ = std::fs::create_dir_all(&dir);
+                let ext = if fmt.as_str() == "html" { "html" } else { "md" };
+                let body = if ext == "html" {
+                    roventis_agent::detail::export_chat_html(&sess.title, &sess.messages)
+                } else {
+                    roventis_agent::detail::export_chat_md(&sess.title, &sess.messages)
+                };
+                let path = dir.join(format!("chat-{}.{ext}", sess.id));
+                match std::fs::write(&path, body) {
+                    Ok(()) => toast(ui, &format!("Exported {}", path.display())),
+                    Err(e) => toast(ui, &format!("Export failed: {e}")),
+                }
+            }
+        }
+    );
+    wire0!(on_sched_add, |ui: &AppWindow, st: &mut State, _a: ()| {
+        let title = ui.get_sched_title().to_string();
+        let mins: u64 = ui.get_sched_minutes().parse().unwrap_or(60).max(1);
+        if title.trim().is_empty() {
+            toast(ui, "Type a scheduled prompt first");
+            return;
+        }
+        let now = chrono::Local::now().timestamp();
+        match roventis_agent::detail::add_scheduled_task(title.trim(), title.trim(), mins, now) {
+            Ok(t) => {
+                toast(ui, &format!("Scheduled every {mins}m: {}", t.title));
+                ui.set_dash_text(dash_text(st).into());
+            }
+            Err(e) => toast(ui, &format!("Schedule failed: {e}")),
+        }
+    });
+    wire0!(on_model_switch, |ui: &AppWindow, st: &mut State, _a: ()| {
+        let dir = if st.cfg.gguf_path.is_empty() {
+            setup_dir()
+        } else {
+            std::path::Path::new(&st.cfg.gguf_path)
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(setup_dir)
+        };
+        let models = roventis_agent::detail::list_gguf_models(&dir);
+        if models.is_empty() {
+            toast(ui, "No GGUF models found near setup folder");
+            ui.set_dash_text(dash_text(st).into());
+            return;
+        }
+        let (name, path, gb) = &models[st.gguf_cycle % models.len()];
+        st.gguf_cycle += 1;
+        st.cfg.gguf_path = path.display().to_string();
+        st.cfg.model = name.clone();
+        let _ = st.cfg.save();
+        ui.set_set_gguf(st.cfg.gguf_path.clone().into());
+        ui.set_set_model(name.clone().into());
+        toast(
+            ui,
+            &format!("Model: {name} ({gb:.2} GB) — restart runner to load"),
+        );
+        ui.set_dash_text(dash_text(st).into());
+        refresh(ui, st);
+    });
+    wire!(
+        on_palette_filter,
+        |ui: &AppWindow, st: &mut State, q: SharedString| {
+            let cmds = roventis_agent::detail::filter_palette(&q);
+            st.palette_actions = cmds.iter().map(|c| c.action.clone()).collect();
+            let items: Vec<SharedString> = cmds
+                .iter()
+                .map(|c| format!("{} — {}", c.label, c.hint).into())
+                .collect();
+            ui.set_palette_items(ModelRc::new(VecModel::from(items)));
+        }
+    );
+    wire!(on_palette_pick, |ui: &AppWindow,
+                            st: &mut State,
+                            idx: i32| {
+        let action = st
+            .palette_actions
+            .get(idx.max(0) as usize)
+            .cloned()
+            .unwrap_or_default();
+        ui.set_show_palette(false);
+        match action.as_str() {
+            "new_chat" => ui.invoke_new_chat(),
+            "open_settings" => ui.set_show_settings(true),
+            "system_stats" | "scheduled_tasks" | "screenshot_gallery" | "audit_log" => {
+                ui.set_show_dashboard(true);
+                ui.set_dash_text(dash_text(st).into());
+            }
+            "diagnostics" => {
+                ui.set_show_dashboard(true);
+                ui.invoke_diagnostics();
+            }
+            "search_docs" => ui.set_show_dashboard(true),
+            "export_md" => ui.invoke_export_chat("md".into()),
+            "export_html" => ui.invoke_export_chat("html".into()),
+            "switch_model" => {
+                ui.set_show_dashboard(true);
+                ui.invoke_model_switch();
+            }
+            "memory" | "skills" => ui.set_show_settings(true),
+            "toggle_voice" => {
+                let v = !ui.get_tts();
+                ui.set_tts(v);
+                ui.invoke_tts_toggled(v);
+            }
+            "toggle_pet" => {
+                let v = !ui.get_pet_enabled();
+                ui.set_pet_enabled(v);
+                ui.invoke_pet_toggled(v);
+            }
+            "check_updates" => ui.invoke_update_check(),
+            a if a.starts_with("mode:") => {
+                let label = match &a[5..] {
+                    "chat" => "Chat",
+                    "computer" => "Computer",
+                    "coding" => "Coding",
+                    "browser" => "Browser",
+                    "pilot" => "Pilot",
+                    _ => "Multi-Agent",
+                };
+                ui.set_mode(label.into());
+                ui.invoke_mode_changed(label.into());
+            }
+            _ => {}
+        }
+    });
+    wire!(
+        on_session_search,
+        |ui: &AppWindow, st: &mut State, q: SharedString| {
+            st.session_filter = q.to_string();
+            refresh(ui, st);
+        }
+    );
+    wire0!(on_attach_file, |ui: &AppWindow, _st: &mut State, _a: ()| {
+        let path = ui.get_attach_path().to_string();
+        match std::fs::read_to_string(path.trim()) {
+            Ok(text) => {
+                let preview: String = text.chars().take(6000).collect();
+                let cur = ui.get_input_text().to_string();
+                ui.set_input_text(
+                    format!("{cur}\n[Attached file: {}]\n{preview}\n", path.trim()).into(),
+                );
+                toast(ui, "File attached (preview in message)");
+            }
+            Err(e) => toast(ui, &format!("Attach failed (text files only): {e}")),
+        }
+    });
+    wire!(on_vex_skin, |ui: &AppWindow,
+                        _st: &mut State,
+                        name: SharedString| {
+        vex_js(format!(
+            "window.vexSkin && vexSkin({});",
+            serde_json::to_string(name.as_str()).unwrap()
+        ));
+        toast(ui, &format!("Vex skin: {name}"));
+    });
+    wire!(on_vex_emote, |ui: &AppWindow,
+                         _st: &mut State,
+                         name: SharedString| {
+        vex_js(format!(
+            "window.vexEmote && vexEmote({});",
+            serde_json::to_string(name.as_str()).unwrap()
+        ));
+        vex_state(ui, "speaking", &format!("*{name}*"));
+    });
+    wire0!(on_onboard_done, |ui: &AppWindow, st: &mut State, _a: ()| {
+        ui.set_show_onboard(false);
+        st.cfg.setup_done = true;
+        let _ = st.cfg.save();
+    });
     // ---------- v2 callbacks ----------
     wire!(
         on_skill_picked,
@@ -1585,7 +2066,7 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
     if !state.borrow().cfg.setup_done {
-        ui.invoke_setup_detect();
+        ui.set_show_onboard(true);
     }
     ui.run()
 }
@@ -1798,6 +2279,7 @@ fn start_turn(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String) {
             cancel,
         };
         let mode_key = cfg.mode.clone();
+        let turn_started = std::time::Instant::now();
         let result = rt.block_on(async {
             if mode_key == "multi" {
                 let task = history.last().map(|(_, c)| c.clone()).unwrap_or_default();
@@ -1807,6 +2289,7 @@ fn start_turn(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String) {
             }
         });
         let reply = result.unwrap_or_else(|e| format!("Error: {e}"));
+        let elapsed_ms = turn_started.elapsed().as_millis() as u64;
         if cfg.tts_enabled && !cfg.muted {
             let r = reply.clone();
             let cfg2 = cfg.clone();
@@ -1831,6 +2314,11 @@ fn start_turn(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String) {
                     .append(current, "assistant", &reply);
                 refresh(&ui, &state2.borrow());
                 ui.set_busy(false);
+                ui.set_reply_stats(
+                    roventis_agent::detail::reply_stats(&reply, elapsed_ms)
+                        .label()
+                        .into(),
+                );
                 if reply.starts_with("Error:") {
                     vex_state(&ui, "error", "That failed. Check the model connection.");
                 } else {

@@ -1,4 +1,14 @@
-# Roventis Agent — Progress v2 (Vex)
+# Roventis Agent — Progress
+
+## v3.0.0 detail upgrade (2026-12-22)
+Dashboard live stats, Ctrl+K palette (22 cmds), diagnostics (10 checks),
+doc search RAG-lite, scheduled tasks, GGUF model switcher, chat export
+md/html, session search, attach-file preview, reply token/speed stats,
+toasts, onboarding wizard, help overlay, audit timeline + screenshot
+gallery in dashboard, Vex skins x5 + emotes x5 + speech history.
+detail.rs ~1700 lines + 12 tests. Deferred: true drag-drop, global
+Ctrl+K while typing, Windows CPU%, rigged emotes. Windows launch NOT
+VERIFIED.
 
 - Percent: 100% (15/15; Figma removed per user)
 - Stages done: 15/15

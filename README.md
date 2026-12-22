@@ -16,6 +16,42 @@ no account, no Electron.
 
 ![Vex Paint-textured front](screenshots/gen-textured-front.png)
 
+
+## v3.0.0 — more detailed everywhere
+
+- **Dashboard**: live CPU/RAM/disk/GPU/uptime (unavailable labelled, never
+  faked), model status + GGUF list, recent sessions, scheduled tasks,
+  screenshot gallery, audit timeline, About/data locations.
+- **Command palette** (Ctrl+K button): 22 fuzzy-filtered commands — modes,
+  settings, stats, diagnostics, doc search, export, scheduled, audit,
+  memory/skills, voice/pet toggles, updates.
+- **Diagnostics**: 10 one-click local health checks (config, workspace
+  writable, app data, GGUF, endpoint, sessions/memory/audit, disk), no network.
+- **Document search (RAG-lite)**: local TF-IDF index over workspace
+  txt/md/code/json/csv/html, ranked snippets. No embeddings/cloud.
+- **Scheduled tasks**: interval prompts persisted in `scheduled.json`,
+  run while the app is open (approvals still apply), no catch-up storm.
+- **Model switcher**: cycles GGUF files found near the setup folder,
+  saves config; restart runner to load.
+- **Export chat** Markdown/HTML (escaped) to app-data `exports/`.
+- **Session search**, **attach text file** preview into message,
+  **reply stats** (estimated tokens, elapsed, tok/s), **toasts**,
+  **first-run onboarding wizard**, **keyboard/help** overlay.
+- **Vex skins** Crimson/Violet/Emerald/Gold/Frost (tint + aura/backdrop,
+  same outfit geometry, labelled), **emotes** wave/laugh/angry/celebrate/
+  sleep (whole-body motion + aura, no fake lip-sync), **speech history**
+  panel. Sidebar pills + preview controls + `?skin=&emote=`.
+
+![Vex v3 skin + emote](screenshots/v3-skin-emote.png)
+
+Deferred honestly: true drag-drop (attach-by-path shipped), global Ctrl+K
+key capture while typing (palette button shipped), Windows CPU% (labelled
+unavailable), rigged emotes/lip-sync on generated mesh.
+Skills applied v3: dashboard-design, implementing-command-palettes,
+agent-self-scheduling, agency-desktop-app-engineer, ui-design-system,
+character-model, threejs textures/lighting/materials, rust/rust-review,
+github-release-assistant/management.
+
 ## Quick start (one click)
 
 1. Download `roventis-agent.zip` from Releases, unzip, run `RoventisAgent.exe`
