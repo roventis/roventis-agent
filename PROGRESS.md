@@ -1,5 +1,15 @@
 # Roventis Agent — Progress
 
+## v3.1.0 character detail pass (2026-12-22)
+Anti-clay: 120,140 -> 301,862 faces in app (ratio 0.5 from 603,724
+clear-face source, UV-preserved), 2048 texture contrast/saturation/
+unsharp, derived 1024 bump, harder key/cross/rim, ambient/env wash
+down, fake-AO vertex tint, anisotropy 16. Before/after screenshots
+front/face/hand/leg in screenshots/detail-*. Dress/leg/shade/ear/nose
+sharper; fingers/lips still geometry-limited. Ultra regen bundle notes
+kaggle-vex/ULTRA-DETAIL-REGEN.md ready, not run (needs fresh Kaggle).
+Windows launch NOT VERIFIED.
+
 ## v3.0.0 detail upgrade (2026-12-22)
 Dashboard live stats, Ctrl+K palette (22 cmds), diagnostics (10 checks),
 doc search RAG-lite, scheduled tasks, GGUF model switcher, chat export

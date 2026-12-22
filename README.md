@@ -17,6 +17,32 @@ no account, no Electron.
 ![Vex Paint-textured front](screenshots/gen-textured-front.png)
 
 
+## v3.1.0 — character detail pass (anti-clay)
+
+User verdict on v3.0.0: Vex looked like a clay model. Root causes:
+603,724-face source decimated to 120,140 faces in app + soft wash
+lighting. Fixes, screenshot-proven before/after
+(`screenshots/detail-{front,face,hand,leg}-{before,after}.png`):
+
+- **301,862 faces in app** (288,535 verts, ratio 0.5, UV-preserved,
+  `character/decimate-detail.mjs`), GLB 10.2 MB, panel/preview ~14.5 MB.
+- **Texture enhanced**: 2048 baseColor contrast/saturation/unsharp;
+  derived 1024 bump map from luminance (embedded, read as bumpMap).
+- **Shading**: harder side key + cross key, rim up, ambient/env wash
+  down, exposure 1.16, roughness 0.74, anisotropy 16, runtime fake-AO
+  vertex tint in crevices/downward faces.
+- Honest per-part: dress/trim, leg/boot, body shade, ear, nose clearly
+  sharper; face/eyes clearer but head tilts down, eyes dark sockets;
+  hand/fingers and lips still limited by generated geometry/texture
+  (fingers partly merged) — regen bundle ready in
+  `kaggle-vex/ULTRA-DETAIL-REGEN.md` (octree 512, steps 60), needs a
+  fresh Kaggle 2xT4 session. Static/unrigged, no lip-sync.
+- Skills applied v3.1: threejs-lighting/materials/textures/geometry/
+  performance, character-model, better-colors, image-enhancer,
+  rust/rust-review, github-release-assistant/management.
+
+![Vex v3.1 detail front](screenshots/detail-front-after.png)
+
 ## v3.0.0 — more detailed everywhere
 
 - **Dashboard**: live CPU/RAM/disk/GPU/uptime (unavailable labelled, never

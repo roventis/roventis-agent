@@ -23,14 +23,18 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.24;
+    renderer.toneMappingExposure = 1.16; // v3.1 contrast
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
     renderer.domElement.style.cssText = "display:block;width:100%;height:100%;cursor:pointer";
     const scene = new THREE.Scene();
     const faceClose = /[?&]face=1/.test(location.search);
+    // ?cam=x,y,z,tx,ty,tz explicit camera (detail close-up screenshots)
+    const camM = location.search.match(/[?&]cam=([-\d.,]+)/);
+    const camP = camM ? camM[1].split(",").map(Number) : null;
     const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
-    if (faceClose) { camera.position.set(0.25, 1.72, 0.85); camera.lookAt(0, 1.66, 0); }
+    if (camP && camP.length === 6) { camera.position.set(camP[0], camP[1], camP[2]); camera.lookAt(camP[3], camP[4], camP[5]); }
+    else if (faceClose) { camera.position.set(0.25, 1.72, 0.85); camera.lookAt(0, 1.66, 0); }
     else { camera.position.set(0.3, 1.22, 3.15); camera.lookAt(0, 0.96, 0); }
 
     /* ---------- procedural PBR textures (canvas) ---------- */
@@ -190,18 +194,18 @@
     }, true);
     envTex.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = envTex;
-    scene.environmentIntensity = 0.75;
-    scene.add(new THREE.HemisphereLight(0xf3eaff, 0x2a1838, 0.55));
-    const key = new THREE.DirectionalLight(0xfff1e6, 3.0);
-    key.position.set(1.6, 3.2, 2.4); key.castShadow = true;
+    scene.environmentIntensity = 0.42; // v3.1 less wash = less clay
+    scene.add(new THREE.HemisphereLight(0xf3eaff, 0x2a1838, 0.32));
+    const key = new THREE.DirectionalLight(0xfff1e6, 3.8);
+    key.position.set(2.3, 3.4, 1.9); // v3.1 harder side key for shade detail key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.camera.left = -1.2; key.shadow.camera.right = 1.2;
     key.shadow.camera.top = 2.4; key.shadow.camera.bottom = -0.4;
     key.shadow.bias = -0.0004; key.shadow.radius = 4;
     scene.add(key);
-    const rim = new THREE.PointLight(0xff2a3c, 14, 9); rim.position.set(-1.7, 1.9, -1.4); scene.add(rim);
-    const fill = new THREE.PointLight(0xffffff, 5, 9); fill.position.set(1.8, 0.8, 1.6); scene.add(fill);
-    scene.add(new THREE.AmbientLight(0xcfc4ea, 0.42));
+    const rim = new THREE.PointLight(0xff2a3c, 22, 9); rim.position.set(-1.7, 1.9, -1.4); scene.add(rim);
+    const fill = new THREE.PointLight(0xdfe8ff, 2.6, 9); fill.position.set(1.8, 0.8, 1.6); scene.add(fill);
+    scene.add(new THREE.AmbientLight(0xcfc4ea, 0.20));
 
     function glowTexture(inner, outer) {
       const c = document.createElement("canvas"); c.width = c.height = 128;
@@ -672,8 +676,20 @@
         const tex = new THREE.TextureLoader().load(URL.createObjectURL(blob));
         tex.flipY = false;
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = 16;
         geo.userData.map = tex;
+      }
+      // v3.1: derived bump stored in normalTexture slot, read as bumpMap
+      const bumpIdx = mat && mat.normalTexture ? mat.normalTexture.index : null;
+      if (bumpIdx !== null && gltf.textures && gltf.images) {
+        const img = gltf.images[gltf.textures[bumpIdx].source];
+        const bv = gltf.bufferViews[img.bufferView];
+        const start = binOff + (bv.byteOffset || 0);
+        const blob = new Blob([u8.subarray(start, start + bv.byteLength)],
+          { type: img.mimeType || "image/jpeg" });
+        const tex = new THREE.TextureLoader().load(URL.createObjectURL(blob));
+        tex.flipY = false; tex.anisotropy = 16;
+        geo.userData.bump = tex;
       }
       return geo;
     }
@@ -683,22 +699,33 @@
       genGroup.visible = useGenerated;
       root.visible = !useGenerated;
       formaGroup.visible = !useGenerated;
-      if (faceClose && useGenerated) { camera.position.set(0.08, 1.63, 0.92); camera.lookAt(0, 1.60, 0); }
-      if (!faceClose) { camera.position.z = useGenerated ? 3.32 : 3.15; camera.position.y = useGenerated ? 1.02 : 1.22; camera.lookAt(0, useGenerated ? 0.92 : 0.96, 0); }
+      if (camP && camP.length === 6) { camera.position.set(camP[0], camP[1], camP[2]); camera.lookAt(camP[3], camP[4], camP[5]); }
+      else if (faceClose && useGenerated) { camera.position.set(0.08, 1.63, 0.92); camera.lookAt(0, 1.60, 0); }
+      else if (!faceClose) { camera.position.z = useGenerated ? 3.32 : 3.15; camera.position.y = useGenerated ? 1.02 : 1.22; camera.lookAt(0, useGenerated ? 0.92 : 0.96, 0); }
       return useGenerated ? "generated" : "procedural";
     }
     try {
       if (window.__VEX_MODEL_B64) {
         const geo = parseGLB(window.__VEX_MODEL_B64);
+        // v3.1 fake AO: darken downward/crevice-facing verts (multiplies map)
+        if (geo.userData.map && geo.attributes.normal && !geo.attributes.color) {
+          const n = geo.attributes.normal, col = new Float32Array(n.count * 3);
+          for (let i = 0; i < n.count; i++) {
+            const ao = 0.78 + 0.22 * Math.max(0, n.getY(i)) + 0.06 * Math.abs(n.getZ(i));
+            col[i*3] = col[i*3+1] = col[i*3+2] = Math.min(1, ao);
+          }
+          geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+        }
         genMesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial(geo.userData.map
-          ? { map: geo.userData.map, roughness: 0.62, metalness: 0.04 }
+          ? { map: geo.userData.map, bumpMap: geo.userData.bump || null, bumpScale: 0.22,
+              vertexColors: true, roughness: 0.74, metalness: 0.0, envMapIntensity: 0.55 }
           : { vertexColors: true, roughness: 0.48, metalness: 0.06 }));
         genMesh.castShadow = true;
         // clear-face v2.3.0: texture eyes visible, no overlay eyes
         genMesh.scale.setScalar(0.95); genMesh.position.y = 0.86;
         genGroup.add(genMesh);
-        const key2 = new THREE.DirectionalLight(0xffffff, 2.4);
-        key2.position.set(1.5, 2.5, 3.5); genGroup.add(key2);
+        const key2 = new THREE.DirectionalLight(0xffffff, 3.4);
+        key2.position.set(-2.0, 2.2, 2.6); // v3.1 cross key: dress/finger shade genGroup.add(key2);
         if (!/[?&]model=procedural/.test(location.search)) setModel("generated");
       }
     } catch (e) { genMesh = null; }
