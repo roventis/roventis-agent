@@ -17,6 +17,46 @@ no account, no Electron.
 ![Vex Paint-textured front](screenshots/gen-textured-front.png)
 
 
+## v4.0.0 — full professional design overhaul
+
+Character work paused by owner decision; Vex panel/pet unchanged
+(geometry frozen 248x292 at 24,24 for the WebView2 overlay).
+All effort on software design: **Roventis Design System v4**
+(`design/DESIGN-v4.md`, `design/tokens.json`).
+
+- Neutral slate surfaces (`#0B0D12` bg, `#12151D` surface, `#171B26`
+  raised), hairline borders, elevation by lightness. One accent red
+  `#E5484D` for primary actions/active indicators only; violet rare.
+  Gradients, glow orbs and emoji icons removed.
+- Components rebuilt: buttons (primary/secondary/danger/disabled,
+  hover states), nav pills with active indicator bar, switches,
+  section/field labels, dividers, badges. Radius 6–14, 4pt spacing,
+  type 11–24 weights 400/600/700.
+- Screens: sidebar (sessions, compact skin/emote pills), mode bar
+  surface strip, chat rows (YOU/VEX/TOOL OUTPUT), composer card,
+  status bar (Ready/Working dot, version + Local only badges),
+  settings/dashboard/palette/help/onboarding modals with empty
+  states, approval card (Approve primary / Deny danger).
+- Window 1240x800, min 1024x680. All features preserved:
+  chat/computer/coding/browser/pilot/multi-agent, dashboard,
+  palette, diagnostics, doc search, scheduled, model setup/switcher,
+  skills, memory, voice, pet, tray/hotkey, auto-update, approvals.
+- Screenshots: `screenshots/v4-{main,settings,dashboard,palette,help,onboard}.png`
+  (Linux Xvfb render; character panel shows fallback text off-Windows).
+- QA hook: `ROVENTIS_SCREEN=settings|dashboard|palette|help|onboard`.
+- Skills applied: ui-design-system, dark-mode, design-hierarchy,
+  interface-design, agency-desktop-app-engineer, typography-first,
+  design-token-contrast, native-feel-cross-platform-desktop,
+  micro-interaction, rust/rust-review, github-release-assistant/management.
+- NOT verified: Windows launch/WebView2/pet/hotkey/tray/voice/Pilot
+  on real Windows, real Qwen/GPU. Deferred: custom drawn icon set
+  (text labels used), light theme, per-screen keyboard focus rings
+  beyond std-widget defaults.
+
+![v4 main](screenshots/v4-main.png)
+
+![v4 settings](screenshots/v4-settings.png)
+
 ## v3.2.0 — ultra Vex (octree 512 regen)
 
 Ultra regeneration on Kaggle 2xT4 (shape octree 512, steps 60, 431s;

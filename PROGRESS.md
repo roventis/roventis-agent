@@ -1,5 +1,17 @@
 # Roventis Agent — Progress
 
+## v4.0.0 professional design overhaul (2026-12-23)
+Owner: character later, software design first. Design System v4
+(design/DESIGN-v4.md + tokens.json): slate surfaces, single red
+accent, no gradients/glow/emoji, rebuilt buttons/pills/switches/
+labels/badges, mode-bar strip, status bar, modal empty states,
+1240x800 min 1024x680. Character panel geometry frozen, features
+preserved. Screenshots v4-*.png via Xvfb + ROVENTIS_SCREEN hook.
+Skills: ui-design-system, dark-mode, design-hierarchy,
+interface-design, agency-desktop-app-engineer, typography-first,
+design-token-contrast, native-feel-cross-platform-desktop,
+micro-interaction. Windows launch NOT VERIFIED.
+
 ## v3.2.0 ultra Vex (2026-12-22)
 Kaggle octree512/steps60 shape 431s + Paint 4686s: 1,057,798 faces
 -> 401,962 in app (ratio 0.38 UV-preserved), GLB 13.8MB, enhanced

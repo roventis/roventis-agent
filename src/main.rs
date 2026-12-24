@@ -16,20 +16,29 @@ import { LineEdit, TextEdit, ComboBox, ListView, ScrollView, Palette } from "std
 
 export struct ChatMsg { role: string, text: string }
 
+// ===== Roventis Design System v4 =====
+// Tokens: bg #0B0D12 · surface #12151D · raised #171B26 · overlay #1B202C
+// border #262C3D · hairline #FFFFFF14 · text #ECEEF4 · muted #9AA3B5 · faint #6B7488
+// accent #E5484D (primary only) · violet #7C6CF0 (rare) · success #3FB68B · warn #E8A33D
+// Radius 6/8/10/12 · spacing 4pt grid · type 11/12/13/14/16/20/24, weights 400/600/700
 component GlassBtn inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
     in property <bool> danger: false;
     in property <bool> enabled: true;
     callback clicked();
-    height: 36px; border-radius: 10px;
-    background: !root.enabled ? #241a38 : root.primary ? @linear-gradient(90deg, #ff2a3c, #8b5cf6)
-        : ta.has-hover ? #2c1c4a : #1e1430cc;
+    height: 36px; border-radius: 8px;
+    background: !root.enabled ? #141822
+        : root.primary ? (ta.has-hover ? #F2555A : #E5484D)
+        : root.danger ? (ta.has-hover ? #3A1D22 : #2A171C)
+        : ta.has-hover ? #1F2534 : #171B26;
     border-width: 1px;
-    border-color: root.primary ? #ff5c6c88 : #ffffff22;
-    animate background { duration: 160ms; easing: ease-out; }
-    Text { text: root.label; color: root.enabled ? #f5eeff : #8d7fa8;
-           font-size: 13px; font-weight: 700; horizontal-alignment: center; vertical-alignment: center; }
+    border-color: root.primary ? #E5484D : root.danger ? #5C2B33 : #262C3D;
+    animate background { duration: 120ms; easing: ease-out; }
+    Text { text: root.label;
+           color: !root.enabled ? #6B7488 : root.primary ? #FFFFFF : root.danger ? #F08A8E : #ECEEF4;
+           font-size: 13px; font-weight: 600;
+           horizontal-alignment: center; vertical-alignment: center; }
     ta := TouchArea { enabled: root.enabled; clicked => { root.clicked(); } }
 }
 
@@ -37,42 +46,69 @@ component Switch inherits HorizontalLayout {
     in-out property <bool> checked;
     in property <string> label;
     callback toggled(bool);
-    spacing: 10px; height: 30px;
+    spacing: 10px; height: 28px;
     Rectangle {
-        width: 44px; height: 24px; y: 3px; border-radius: 12px;
-        background: root.checked ? @linear-gradient(90deg, #ff2a3c, #8b5cf6) : #33254f;
-        animate background { duration: 180ms; easing: ease-out; }
+        width: 40px; height: 22px; y: 3px; border-radius: 11px;
+        background: root.checked ? #E5484D : #262C3D;
+        animate background { duration: 150ms; easing: ease-out; }
         Rectangle {
-            width: 18px; height: 18px; border-radius: 9px; background: #f5eeff;
-            x: root.checked ? 23px : 3px; y: 3px;
-            animate x { duration: 180ms; easing: ease-out; }
+            width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF;
+            x: root.checked ? 21px : 3px; y: 3px;
+            animate x { duration: 150ms; easing: ease-out; }
         }
         TouchArea { clicked => { root.checked = !root.checked; root.toggled(root.checked); } }
     }
-    Text { text: root.label; color: #e9defc; font-size: 13px; vertical-alignment: center; }
+    Text { text: root.label; color: #ECEEF4; font-size: 13px; vertical-alignment: center; }
 }
 
 component Pill inherits Rectangle {
     in property <string> label;
     in property <bool> active;
+    in property <bool> compact: false;
     callback clicked();
-    height: 34px; border-radius: 17px;
-    background: root.active ? @linear-gradient(90deg, #ff2a3c, #8b5cf6) : ta.has-hover ? #2c1c4a : #1a1130cc;
-    border-width: 1px; border-color: root.active ? #ff8f9c : #ffffff1f;
-    animate background { duration: 160ms; easing: ease-out; }
+    height: root.compact ? 28px : 32px; border-radius: 8px;
+    background: root.active ? #232936 : ta.has-hover ? #1B202C : transparent;
+    border-width: 1px;
+    border-color: root.active ? #333C52 : transparent;
+    animate background { duration: 120ms; easing: ease-out; }
+    // active indicator bar
+    if root.active: Rectangle {
+        x: 10px; y: parent.height - 3px; width: parent.width - 20px; height: 2px;
+        border-radius: 1px; background: #E5484D;
+    }
     HorizontalLayout {
-        padding-left: 14px; padding-right: 14px;
-        Text { text: root.label; color: #f5eeff; font-size: 13px;
-               font-weight: root.active ? 800 : 600; vertical-alignment: center; }
+        padding-left: root.compact ? 6px : 12px; padding-right: root.compact ? 6px : 12px;
+        Text { text: root.label; color: root.active ? #FFFFFF : #9AA3B5; font-size: root.compact ? 11px : 13px;
+               font-weight: root.active ? 600 : 400; vertical-alignment: center; }
     }
     ta := TouchArea { clicked => { root.clicked(); } }
+}
+
+component SectionLabel inherits Text {
+    color: #6B7488; font-size: 11px; font-weight: 600; letter-spacing: 1.2px;
+}
+component FieldLabel inherits Text {
+    color: #9AA3B5; font-size: 12px; font-weight: 600;
+}
+component Divider inherits Rectangle {
+    height: 1px; background: #FFFFFF14;
+}
+component Badge inherits Rectangle {
+    in property <string> label;
+    height: 22px; border-radius: 6px; background: #1B202C;
+    border-width: 1px; border-color: #262C3D;
+    HorizontalLayout { padding-left: 8px; padding-right: 8px;
+        Text { text: root.label; color: #9AA3B5; font-size: 11px; font-weight: 600;
+               vertical-alignment: center; } }
 }
 
 export component AppWindow inherits Window {
     title: "Roventis Agent — Vex";
     init => { Palette.color-scheme = ColorScheme.dark; }
-    width: 1180px; height: 760px;
-    background: @linear-gradient(135deg, #0d0716, #07050d 55%, #160818);
+    preferred-width: 1240px; preferred-height: 800px;
+    min-width: 1024px; min-height: 680px;
+    background: #0B0D12;
+    default-font-size: 13px;
     in-out property <[ChatMsg]> messages;
     in-out property <[string]> sessions;
     in-out property <int> current-session: 0;
@@ -177,74 +213,69 @@ export component AppWindow inherits Window {
     callback vex-emote(string);
     callback onboard-done();
 
-    // ambient glow orbs (gradient-design / glassmorphism depth)
-    Rectangle { x: -140px; y: -160px; width: 460px; height: 460px; border-radius: 230px;
-                background: #ff2a3c14; }
-    Rectangle { x: 820px; y: 420px; width: 520px; height: 520px; border-radius: 260px;
-                background: #8b5cf612; }
-
     HorizontalLayout {
         padding: 12px; spacing: 12px;
         // ---------- Sidebar ----------
         Rectangle {
-            width: 272px; border-radius: 20px; background: #171022cc;
-            border-width: 1px; border-color: #ffffff1a;
+            width: 292px; border-radius: 10px; background: #12151D;
+            border-width: 1px; border-color: #FFFFFF14;
             VerticalLayout {
-                padding: 12px; spacing: 10px;
+                padding: 12px; spacing: 6px;
                 // Character panel: WebView2 child view overlays this exact area on Windows.
                 Rectangle {
-                    height: 292px; border-radius: 16px; clip: true;
-                    background: @radial-gradient(circle, #3a0f2acc, #12071fcc);
-                    border-width: 1px; border-color: #ff5c6c55;
+                    width: 248px; height: 292px; border-radius: 12px; clip: true;
+                    background: #10131A;
+                    border-width: 1px; border-color: #E5484D55;
                     VerticalLayout {
                         alignment: center; spacing: 4px;
-                        Text { text: "VEX"; color: #ff5c6c; font-size: 30px; font-weight: 900;
-                               horizontal-alignment: center; letter-spacing: 6px; }
-                        Text { text: root.char-state; color: #c4b5fd; font-size: 12px; font-weight: 700;
+                        Text { text: "VEX"; color: #E5484D; font-size: 30px; font-weight: 700;
+                               horizontal-alignment: center; letter-spacing: 3px; }
+                        Text { text: root.char-state; color: #A79DF5; font-size: 12px; font-weight: 700;
                                horizontal-alignment: center; }
                         Text { text: "3D character panel (WebView2 on Windows).\nClick Vex to talk.";
-                               color: #b8a9cc; font-size: 11px; horizontal-alignment: center; }
+                               color: #9AA3B5; font-size: 11px; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.char-clicked(); } }
                 }
                 Rectangle {
-                    border-radius: 12px; background: #241233e6; border-width: 1px; border-color: #ff5c6c66;
+                    border-radius: 12px; background: #171B26; border-width: 1px; border-color: #E5484D66;
                     VerticalLayout { padding: 8px;
-                        Text { text: root.char-bubble; color: #f5eeff; font-size: 12px; font-weight: 600;
+                        Text { text: root.char-bubble; color: #ECEEF4; font-size: 12px; font-weight: 600;
                                wrap: word-wrap; horizontal-alignment: center; } }
                 }
                 HorizontalLayout {
                     spacing: 8px;
                     VerticalLayout {
-                        Text { text: "Roventis Agent"; color: #f5eeff; font-size: 17px; font-weight: 800; }
+                        Text { text: "Roventis Agent"; color: #ECEEF4; font-size: 17px; font-weight: 600; }
                         Text { text: root.busy ? "Vex is working…" : "Local · private · Rust";
-                               color: #b8a9cc; font-size: 11px; }
+                               color: #9AA3B5; font-size: 11px; }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     Rectangle { width: 10px; height: 10px; border-radius: 5px; y: 6px;
-                        background: root.busy ? #fbbf24 : #34d399;
+                        background: root.busy ? #E8A33D : #3FB68B;
                         animate background { duration: 200ms; } }
                 }
-                GlassBtn { label: "+  New chat"; primary: true; clicked => { root.new-chat(); } }
+                GlassBtn { label: "New chat"; primary: true; clicked => { root.new-chat(); } }
                 LineEdit { text <=> root.session-query; placeholder-text: "Search sessions…";
                            edited(t) => { root.session-search(t); } }
                 HorizontalLayout { spacing: 4px;
                     for sk in ["crimson", "violet", "emerald", "gold", "frost"]: Pill {
-                        label: sk; active: false; clicked => { root.vex-skin(sk); } } }
+                        label: sk; active: false; compact: true; clicked => { root.vex-skin(sk); } } }
                 HorizontalLayout { spacing: 4px;
                     for em in ["wave", "laugh", "angry", "celebrate", "sleep"]: Pill {
-                        label: em; active: false; clicked => { root.vex-emote(em); } } }
+                        label: em; active: false; compact: true; clicked => { root.vex-emote(em); } } }
                 ListView {
                     vertical-stretch: 1;
                     for title[i] in root.sessions: Rectangle {
                         height: 38px; border-radius: 10px;
-                        background: i == root.current-session ? #2c1c4a : transparent;
-                        border-width: i == root.current-session ? 1px : 0px; border-color: #8b5cf655;
-                        Text { text: title; color: #f5eeff; x: 12px; width: parent.width - 20px;
+                        background: i == root.current-session ? #1F2534 : transparent;
+                        border-width: i == root.current-session ? 1px : 0px; border-color: #7C6CF055;
+                        Text { text: title; color: #ECEEF4; x: 12px; width: parent.width - 20px;
                                font-size: 13px; vertical-alignment: center; overflow: elide; }
                         TouchArea { clicked => { root.select-session(i); } }
                     }
                 }
+                Divider { }
                 Switch { label: "Speak answers (TTS)"; checked <=> root.tts;
                          toggled(v) => { root.tts-toggled(v); } }
                 Switch { label: "Wake word: Roventis"; checked <=> root.wake;
@@ -253,7 +284,7 @@ export component AppWindow inherits Window {
                          toggled(v) => { root.pet-toggled(v); } }
                 HorizontalLayout {
                     spacing: 8px;
-                    GlassBtn { label: "Delete"; horizontal-stretch: 1; clicked => { root.delete-chat(); } }
+                    GlassBtn { label: "Delete"; danger: true; horizontal-stretch: 1; clicked => { root.delete-chat(); } }
                     GlassBtn { label: "Settings"; horizontal-stretch: 1;
                                clicked => { root.show-settings = true; } }
                 }
@@ -261,27 +292,31 @@ export component AppWindow inherits Window {
         }
         // ---------- Main ----------
         VerticalLayout {
-            spacing: 10px;
-            HorizontalLayout {
-                spacing: 8px;
+            spacing: 12px;
+            Rectangle {
+                height: 52px; border-radius: 12px; background: #12151D;
+                border-width: 1px; border-color: #FFFFFF14;
+                HorizontalLayout {
+                    padding: 8px; spacing: 4px;
                 for m in ["Chat", "Computer", "Coding", "Browser", "Pilot", "Multi-Agent"]: Pill {
                     label: m; active: root.mode == m;
                     clicked => { root.mode = m; root.mode-changed(m); }
                 }
                 Rectangle { horizontal-stretch: 1; }
-                GlassBtn { label: "Dashboard"; width: 105px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
-                GlassBtn { label: "Ctrl+K"; width: 75px; clicked => { root.show-palette = true; root.palette-filter(""); } }
-                GlassBtn { label: "?"; width: 40px; clicked => { root.show-help = true; } }
-                GlassBtn { label: "What's on screen?"; width: 150px; clicked => { root.screen(); } }
+                GlassBtn { label: "Dashboard"; width: 104px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
+                GlassBtn { label: "Commands"; width: 104px; clicked => { root.show-palette = true; root.palette-filter(""); } }
+                GlassBtn { label: "Help"; width: 72px; clicked => { root.show-help = true; } }
+                GlassBtn { label: "Screen"; width: 86px; clicked => { root.screen(); } }
+                }
             }
             HorizontalLayout {
                 spacing: 8px;
-                Text { text: root.mode-hint; color: #b8a9cc; font-size: 12px;
+                Text { text: root.mode-hint; color: #9AA3B5; font-size: 12px;
                        vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                 if root.skill-chip != "": Rectangle {
-                    border-radius: 12px; background: #2c1c4a; border-width: 1px; border-color: #8b5cf6;
+                    border-radius: 12px; background: #1F2534; border-width: 1px; border-color: #7C6CF0;
                     HorizontalLayout { padding-left: 10px; padding-right: 10px;
-                        Text { text: "✦ " + root.skill-chip; color: #c4b5fd; font-size: 11px;
+                        Text { text: root.skill-chip; color: #A79DF5; font-size: 11px;
                                font-weight: 700; vertical-alignment: center; } }
                 }
                 ComboBox {
@@ -291,17 +326,17 @@ export component AppWindow inherits Window {
                 }
             }
             if root.show-setup: Rectangle {
-                border-radius: 16px; background: #1e1030e6; border-width: 1px; border-color: #ff5c6c88;
+                border-radius: 12px; background: #141822; border-width: 1px; border-color: #E5484D88;
                 VerticalLayout {
                     padding: 14px; spacing: 8px;
-                    Text { text: "One-click model setup"; color: #f5eeff; font-size: 16px; font-weight: 800; }
+                    Text { text: "One-click model setup"; color: #ECEEF4; font-size: 16px; font-weight: 600; }
                     Text { text: "No local model found yet. Vex can download Qwen3-8B abliterated Q4_K_M (5.49 GB) + the official llama.cpp runner — only when you click. Check you have ~6 GB free first.";
-                           color: #b8a9cc; font-size: 12px; wrap: word-wrap; }
-                    Rectangle { height: 10px; border-radius: 5px; background: #33254f;
+                           color: #9AA3B5; font-size: 12px; wrap: word-wrap; }
+                    Rectangle { height: 10px; border-radius: 5px; background: #262C3D;
                         Rectangle { width: parent.width * root.setup-progress; height: 10px; border-radius: 5px;
-                            background: @linear-gradient(90deg, #ff2a3c, #8b5cf6);
+                            background: @linear-gradient(90deg, #ff2a3c, #7C6CF0);
                             animate width { duration: 200ms; } } }
-                    Text { text: root.setup-status; color: #c4b5fd; font-size: 12px; wrap: word-wrap; }
+                    Text { text: root.setup-status; color: #A79DF5; font-size: 12px; wrap: word-wrap; }
                     HorizontalLayout {
                         spacing: 8px;
                         GlassBtn { label: "Detect existing"; width: 150px; clicked => { root.setup-detect(); } }
@@ -316,10 +351,10 @@ export component AppWindow inherits Window {
             }
             if root.messages.length == 0: VerticalLayout {
                 vertical-stretch: 1; alignment: center; spacing: 12px;
-                Text { text: "Command me, mortal."; color: #f5eeff; font-size: 28px; font-weight: 900;
+                Text { text: "What should we work on?"; color: #ECEEF4; font-size: 28px; font-weight: 700;
                        horizontal-alignment: center; }
-                Text { text: "Chat, code, browse, pilot your PC, or just talk to Vex.";
-                       color: #b8a9cc; horizontal-alignment: center; }
+                Text { text: "Chat, code, browse the web, control this PC, or talk to Vex — approvals before anything runs.";
+                       color: #9AA3B5; horizontal-alignment: center; }
                 HorizontalLayout {
                     alignment: center; spacing: 8px;
                     for s in ["open chrome", "what time is it", "weather", "morning brief"]: Pill {
@@ -328,49 +363,52 @@ export component AppWindow inherits Window {
             }
             if root.messages.length > 0: ListView {
                 vertical-stretch: 1;
-                for msg in root.messages: Rectangle {
-                    background: msg.role == "user" ? #3a1230e6 : msg.role == "tool" ? #120c22e6 : #1a1130cc;
-                    border-radius: 14px; border-width: 1px;
-                    border-color: msg.role == "user" ? #ff5c6c66 : #ffffff14;
+                for msg in root.messages: VerticalLayout {
+                  padding-bottom: 8px;
+                  Rectangle {
+                    background: msg.role == "user" ? #1C1620 : msg.role == "tool" ? #10131A : #12151D;
+                    border-radius: 10px; border-width: 1px;
+                    border-color: msg.role == "user" ? #E5484D66 : #FFFFFF14;
                     VerticalLayout {
                         padding: 12px; spacing: 4px;
-                        Text { text: msg.role == "user" ? "YOU" : msg.role == "tool" ? "⚙ TOOL" : "VEX · ROVENTIS";
-                               color: msg.role == "user" ? #ff8f9c : #c4b5fd;
-                               font-weight: 800; font-size: 11px; letter-spacing: 1.5px; }
-                        Text { text: msg.text; color: #f5eeff; font-size: 14px; wrap: word-wrap; }
+                        Text { text: msg.role == "user" ? "YOU" : msg.role == "tool" ? "TOOL OUTPUT" : "VEX";
+                               color: msg.role == "user" ? #F08A8E : msg.role == "tool" ? #E8A33D : #A79DF5;
+                               font-weight: 600; font-size: 11px; letter-spacing: 1px; }
+                        Text { text: msg.text; color: #ECEEF4; font-size: 14px; wrap: word-wrap; }
                     }
+                  }
                 }
             }
             if root.show-approval: Rectangle {
-                background: #2a1d05e6; border-color: #fbbf24; border-width: 1px; border-radius: 16px;
+                background: #241A0E; border-color: #E8A33D; border-width: 1px; border-radius: 12px;
                 VerticalLayout {
                     padding: 14px; spacing: 8px;
-                    Text { text: "⚠  Vex asks: approve this exact action?";
-                           color: #fbbf24; font-weight: 800; font-size: 15px; }
-                    Text { text: root.approval-text; color: #f5eeff; wrap: word-wrap; font-size: 13px; }
+                    Text { text: "Approval required — exact action below";
+                           color: #E8A33D; font-weight: 600; font-size: 15px; }
+                    Text { text: root.approval-text; color: #ECEEF4; wrap: word-wrap; font-size: 13px; }
                     HorizontalLayout {
                         spacing: 10px;
                         GlassBtn { label: "Approve"; primary: true; width: 140px;
                                    clicked => { root.approve(true); } }
-                        GlassBtn { label: "Deny"; width: 140px; clicked => { root.approve(false); } }
+                        GlassBtn { label: "Deny"; danger: true; width: 140px; clicked => { root.approve(false); } }
                     }
                 }
             }
             Rectangle {
-                border-radius: 18px; background: #171022cc; border-width: 1px; border-color: #ffffff22;
+                border-radius: 12px; background: #12151D; border-width: 1px; border-color: #262C3D;
                 HorizontalLayout {
                     padding: 10px; spacing: 10px;
                     TextEdit {
                         text <=> root.input-text; height: 62px; horizontal-stretch: 1;
-                        placeholder-text: "Message Vex, or instant command: open chrome / volume up / remind me in 10 minutes to ...";
+                        placeholder-text: "Message Vex…  Instant commands work too: open chrome · volume up · remind me in 10 minutes to…";
                     }
                     VerticalLayout {
                         spacing: 6px;
-                        GlassBtn { label: "Send  ➤"; primary: true; width: 110px; enabled: !root.busy;
+                        GlassBtn { label: "Send"; primary: true; width: 110px; enabled: !root.busy;
                                    clicked => { root.send(); } }
                         HorizontalLayout {
                             spacing: 6px;
-                            GlassBtn { label: "🎙 Mic"; width: 52px; clicked => { root.mic(); } }
+                            GlassBtn { label: "Mic"; width: 52px; clicked => { root.mic(); } }
                             GlassBtn { label: "Stop"; width: 52px; enabled: root.busy;
                                        clicked => { root.stop(); } }
                         }
@@ -381,59 +419,69 @@ export component AppWindow inherits Window {
                 LineEdit { text <=> root.attach-path; horizontal-stretch: 1;
                            placeholder-text: "Attach file path (preview into message)…"; }
                 GlassBtn { label: "Attach"; width: 80px; clicked => { root.attach-file(); } }
-                Text { text: root.reply-stats; color: #c4b5fd; font-size: 11px; vertical-alignment: center; }
+                Text { text: root.reply-stats; color: #A79DF5; font-size: 11px; vertical-alignment: center; }
             }
-            Text { text: root.status; color: #8d7fa8; font-size: 11px; overflow: elide; }
+            HorizontalLayout { spacing: 8px; height: 20px;
+                Rectangle { width: 8px; height: 8px; border-radius: 4px; y: 6px;
+                    background: root.busy ? #E8A33D : #3FB68B;
+                    animate background { duration: 200ms; } }
+                Text { text: root.busy ? "Working" : "Ready"; color: #9AA3B5;
+                       font-size: 11px; font-weight: 600; vertical-alignment: center; }
+                Text { text: root.status; color: #6B7488; font-size: 11px; overflow: elide;
+                       vertical-alignment: center; horizontal-stretch: 1; }
+                Badge { label: "v4.0.0"; }
+                Badge { label: "Local only"; }
+            }
         }
     }
 
     if root.show-settings: Rectangle {
-        background: #05030acc;
+        background: #05070BD9;
         Rectangle {
             width: 680px; height: 660px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #150d26f2; border-radius: 20px; border-color: #8b5cf655; border-width: 1px;
+            background: #141822; border-radius: 10px; border-color: #7C6CF055; border-width: 1px;
             ScrollView {
                 VerticalLayout {
                     padding: 22px; spacing: 10px;
-                    Text { text: "Settings"; color: #f5eeff; font-size: 22px; font-weight: 900; }
-                    Text { text: "MODEL"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                    Text { text: "Settings"; color: #ECEEF4; font-size: 22px; font-weight: 700; }
+                    SectionLabel { text: "MODEL"; }
                     GlassBtn { label: "One-click model setup…"; primary: true;
                                clicked => { root.show-settings = false; root.show-setup = true; root.setup-detect(); } }
-                    Text { text: "Backend (LM Studio / KoboldCpp / custom / local runner)"; color: #b8a9cc; font-size: 12px; }
+                    FieldLabel { text: "Backend (LM Studio / KoboldCpp / custom / local runner)"; }
                     ComboBox { model: ["lmstudio", "koboldcpp", "custom", "gguf"];
                                current-value <=> root.set-backend; }
-                    Text { text: "Endpoint"; color: #b8a9cc; font-size: 12px; }
+                    FieldLabel { text: "Endpoint"; }
                     LineEdit { text <=> root.set-endpoint; }
-                    Text { text: "Model (Qwen3-8B abliterated Q4_K_M)"; color: #b8a9cc; font-size: 12px; }
+                    FieldLabel { text: "Model (Qwen3-8B abliterated Q4_K_M)"; }
                     LineEdit { text <=> root.set-model; }
-                    Text { text: "GGUF file path"; color: #b8a9cc; font-size: 12px; }
+                    FieldLabel { text: "GGUF file path"; }
                     LineEdit { text <=> root.set-gguf; placeholder-text: "C:/models/Huihui-Qwen3-8B-abliterated-v2-Q4_K_M.gguf"; }
-                    Text { text: "Workspace root (file sandbox)"; color: #b8a9cc; font-size: 12px; }
+                    FieldLabel { text: "Workspace root (file sandbox)"; }
                     LineEdit { text <=> root.set-workspace; }
                     HorizontalLayout {
                         spacing: 10px;
                         GlassBtn { label: "Test connection"; width: 170px; clicked => { root.test-connection(); } }
-                        Text { text: root.set-test-result; color: #c4b5fd; wrap: word-wrap;
+                        Text { text: root.set-test-result; color: #A79DF5; wrap: word-wrap;
                                horizontal-stretch: 1; vertical-alignment: center; font-size: 12px; }
                     }
-                    Text { text: "CHARACTER + DESKTOP"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                    SectionLabel { text: "CHARACTER + DESKTOP"; }
                     Switch { label: "Desktop pet Vex (always on top)"; checked <=> root.pet-enabled;
                              toggled(v) => { root.pet-toggled(v); } }
                     Switch { label: "Reduced motion (calm Vex)"; checked <=> root.reduced-motion;
                              toggled(v) => { root.reduced-toggled(v); } }
                     GlassBtn { label: "Open character preview"; width: 220px; clicked => { root.open-preview(); } }
-                    Text { text: "EVIL VOICE + PERSONALITY"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                    SectionLabel { text: "EVIL VOICE + PERSONALITY"; }
                     ComboBox { model: ["normal", "evil", "full-villain"];
                                current-value <=> root.intensity;
                                selected(v) => { root.intensity-picked(v); } }
                     HorizontalLayout {
                         spacing: 10px;
-                        GlassBtn { label: "▶ Preview evil voice"; width: 200px; clicked => { root.voice-preview(); } }
+                        GlassBtn { label: "Preview voice"; width: 200px; clicked => { root.voice-preview(); } }
                         Switch { label: "Mute Vex"; checked <=> root.muted;
                                  toggled(v) => { root.mute-toggled(v); } }
                     }
-                    Text { text: "MEMORY BRAIN (local memory.md)"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                    SectionLabel { text: "MEMORY BRAIN (local memory.md)"; }
                     Switch { label: "Long-term memory on"; checked <=> root.memory-enabled;
                              toggled(v) => { root.memory-toggled(v); } }
                     TextEdit { text <=> root.memory-text; height: 110px; read-only: true; }
@@ -444,18 +492,18 @@ export component AppWindow inherits Window {
                         GlassBtn { label: "Export"; width: 100px; clicked => { root.memory-export(); } }
                         GlassBtn { label: "Forget all"; width: 110px; clicked => { root.memory-clear(); } }
                     }
-                    Text { text: "DESKTOP"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
-                    Text { text: "Summon Vex anywhere: Alt+Space (Windows)"; color: #b8a9cc; font-size: 12px; }
+                    SectionLabel { text: "DESKTOP"; }
+                    FieldLabel { text: "Summon Vex anywhere: Alt+Space (Windows)"; }
                     Switch { label: "Start with Windows"; checked <=> root.start-windows;
                              toggled(v) => { root.start-windows-toggled(v); } }
                     Switch { label: "Minimize to tray"; checked <=> root.min-tray;
                              toggled(v) => { root.min-tray-toggled(v); } }
-                    Text { text: "SAFETY"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                    SectionLabel { text: "SAFETY"; }
                     Switch { label: "Auto-approve shell / writes / Pilot clicks (dangerous)";
                              checked <=> root.set-auto; toggled(v) => { } }
                     Switch { label: "Vision: What's-on-screen via endpoint (needs vision model)";
                              checked <=> root.set-vision; toggled(v) => { } }
-                    Text { text: "UPDATES"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                    SectionLabel { text: "UPDATES"; }
                     Switch { label: "Auto-check for updates"; checked <=> root.auto-update;
                              toggled(v) => { root.auto-update-toggled(v); } }
                     HorizontalLayout {
@@ -463,9 +511,9 @@ export component AppWindow inherits Window {
                         GlassBtn { label: "Check for updates"; width: 180px; clicked => { root.update-check(); } }
                         GlassBtn { label: "Download + apply update"; width: 220px; clicked => { root.update-apply(); } }
                     }
-                    Text { text: root.update-status; color: #c4b5fd; font-size: 12px; wrap: word-wrap; }
+                    Text { text: root.update-status; color: #A79DF5; font-size: 12px; wrap: word-wrap; }
                     Text { text: "Model: huggingface.co/ggufvault/Huihui-Qwen3-8B-abliterated-v2-GGUF (Q4_K_M, 5.49 GB). Local runner: official llama.cpp (MIT). Browser cannot click inside pages. Pilot: Esc-Esc stops; never types passwords/cards. Skills are instructions only — they cannot bypass approvals or the sandbox.";
-                           color: #8d7fa8; wrap: word-wrap; font-size: 11px; }
+                           color: #6B7488; wrap: word-wrap; font-size: 11px; }
                     HorizontalLayout {
                         spacing: 10px; alignment: end;
                         GlassBtn { label: "Cancel"; width: 110px; clicked => { root.show-settings = false; } }
@@ -477,31 +525,33 @@ export component AppWindow inherits Window {
     }
     if root.toast != "": Rectangle {
         x: (parent.width - 420px) / 2; y: 18px; width: 420px; height: 42px;
-        background: #2c1c4af2; border-radius: 12px; border-width: 1px; border-color: #8b5cf6;
-        Text { text: root.toast; color: #f5eeff; font-size: 13px; font-weight: 700;
+        background: #1B202C; border-radius: 12px; border-width: 1px; border-color: #7C6CF0;
+        Text { text: root.toast; color: #ECEEF4; font-size: 13px; font-weight: 700;
                horizontal-alignment: center; vertical-alignment: center; }
         TouchArea { clicked => { root.toast = ""; } }
     }
     if root.show-dashboard: Rectangle {
-        background: #05030acc;
+        background: #05070BD9;
         Rectangle {
             width: 860px; height: 680px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #150d26f2; border-radius: 20px; border-color: #ff5c6c66; border-width: 1px;
+            background: #141822; border-radius: 10px; border-color: #E5484D66; border-width: 1px;
             ScrollView { VerticalLayout {
-                padding: 22px; spacing: 10px;
+                alignment: start; padding: 22px; spacing: 10px;
                 HorizontalLayout { spacing: 10px;
-                    Text { text: "Dashboard · Roventis Agent v3.2.0"; color: #f5eeff; font-size: 22px; font-weight: 900; horizontal-stretch: 1; }
+                    Text { text: "Dashboard"; color: #ECEEF4; font-size: 22px; font-weight: 700; horizontal-stretch: 1; }
                     GlassBtn { label: "Refresh stats"; width: 130px; clicked => { root.dash-refresh(); } }
                     GlassBtn { label: "Close"; width: 80px; clicked => { root.show-dashboard = false; } }
                 }
-                Text { text: root.dash-text; color: #e9e2ff; font-size: 13px; wrap: word-wrap; }
-                Text { text: "DOCUMENT SEARCH (local RAG-lite, workspace)"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                if root.dash-text == "": Text { text: "Live system, model, sessions, scheduled tasks, audit and screenshots load here. Press Refresh stats.";
+                    color: #9AA3B5; font-size: 13px; wrap: word-wrap; }
+                if root.dash-text != "": Text { text: root.dash-text; color: #D8DCE6; font-size: 13px; wrap: word-wrap; }
+                SectionLabel { text: "DOCUMENT SEARCH (local RAG-lite, workspace)"; }
                 HorizontalLayout { spacing: 8px;
                     LineEdit { text <=> root.doc-query; horizontal-stretch: 1; placeholder-text: "Search documents/code in workspace…"; }
                     GlassBtn { label: "Search docs"; primary: true; width: 130px; clicked => { root.doc-search(); } }
                 }
-                Text { text: "SCHEDULED TASK (runs prompt on interval while app open)"; color: #ff8f9c; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+                SectionLabel { text: "SCHEDULED TASK (runs prompt on interval while app open)"; }
                 HorizontalLayout { spacing: 8px;
                     LineEdit { text <=> root.sched-title; horizontal-stretch: 1; placeholder-text: "Prompt, e.g. morning brief"; }
                     LineEdit { text <=> root.sched-minutes; width: 90px; placeholder-text: "minutes"; }
@@ -514,55 +564,57 @@ export component AppWindow inherits Window {
                     GlassBtn { label: "Export chat .html"; width: 160px; clicked => { root.export-chat("html"); } }
                 }
                 Text { text: "About: local-first Rust agent. Chat/Computer/Coding/Browser/Pilot/Multi-Agent, evil voice, memory brain, skills, desktop pet Vex (Hunyuan3D-2 clear-face, Kaggle 2xT4). Approvals + sandbox always on; passwords/cards/OTP are typed by you only. Data: %APPDATA%\\RoventisAgent (config, sessions, memory, audit, scheduled).";
-                       color: #8d7fa8; font-size: 11px; wrap: word-wrap; }
+                       color: #6B7488; font-size: 11px; wrap: word-wrap; }
             } }
         }
     }
     if root.show-palette: Rectangle {
-        background: #05030a99;
+        background: #05070BB3;
         Rectangle {
             width: 560px; height: 480px; x: (parent.width - self.width) / 2; y: 90px;
-            background: #1a1130f5; border-radius: 18px; border-color: #8b5cf6; border-width: 1px;
+            background: #171B26; border-radius: 12px; border-color: #7C6CF0; border-width: 1px;
             VerticalLayout { padding: 16px; spacing: 10px;
-                Text { text: "Command palette"; color: #f5eeff; font-size: 18px; font-weight: 900; }
+                Text { text: "Command palette"; color: #ECEEF4; font-size: 18px; font-weight: 700; }
                 LineEdit { text <=> root.palette-query; placeholder-text: "Type to filter commands…";
                            edited(t) => { root.palette-filter(t); } }
+                if root.palette-items.length == 0: Text { text: "Start typing to filter commands — modes, dashboard, diagnostics, export, voice, updates.";
+                    color: #9AA3B5; font-size: 13px; wrap: word-wrap; }
                 ListView { vertical-stretch: 1;
                     for item[i] in root.palette-items: Rectangle {
-                        height: 40px; border-radius: 10px; background: #241233;
-                        Text { text: item; color: #f5eeff; x: 12px; width: parent.width - 20px;
+                        height: 40px; border-radius: 10px; background: #171B26;
+                        Text { text: item; color: #ECEEF4; x: 12px; width: parent.width - 20px;
                                font-size: 13px; vertical-alignment: center; overflow: elide; }
                         TouchArea { clicked => { root.palette-pick(i); } }
                     }
                 }
-                GlassBtn { label: "Close (Esc in preview)"; width: 180px; clicked => { root.show-palette = false; } }
+                GlassBtn { label: "Close"; width: 180px; clicked => { root.show-palette = false; } }
             }
         }
     }
     if root.show-help: Rectangle {
-        background: #05030acc;
+        background: #05070BD9;
         Rectangle {
             width: 560px; height: 520px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #150d26f2; border-radius: 20px; border-color: #8b5cf655; border-width: 1px;
-            VerticalLayout { padding: 22px; spacing: 10px;
-                Text { text: "Keyboard + help"; color: #f5eeff; font-size: 22px; font-weight: 900; }
+            background: #141822; border-radius: 10px; border-color: #7C6CF055; border-width: 1px;
+            VerticalLayout { alignment: start; padding: 22px; spacing: 12px;
+                Text { text: "Keyboard + help"; color: #ECEEF4; font-size: 22px; font-weight: 700; }
                 Text { text: "Alt+Space — summon/hide Vex anywhere (Windows)\nCtrl+K button — command palette (filter + click)\nEsc-Esc — stop Pilot immediately\nMic button / click Vex — push to talk\nWake word: say Roventis (Settings)\nInstant commands: open chrome · volume up · remind me in 10 minutes to … · morning brief\nModes: Chat / Computer / Coding / Browser / Pilot / Multi-Agent\nSkins + emotes: sidebar pills (tint + whole-body motion)\nDashboard: live stats, diagnostics, doc search, scheduled tasks, model switch, export, audit + screenshots\nSafety: approvals show exact action; sandbox = workspace root; Vex never types passwords, cards or OTP.";
-                       color: #e9e2ff; font-size: 13px; wrap: word-wrap; }
+                       color: #D8DCE6; font-size: 13px; wrap: word-wrap; }
                 GlassBtn { label: "Close"; primary: true; width: 110px; clicked => { root.show-help = false; } }
             }
         }
     }
     if root.show-onboard: Rectangle {
-        background: #05030ad9;
+        background: #05070BE6;
         Rectangle {
             width: 620px; height: 480px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #150d26f5; border-radius: 22px; border-color: #ff5c6c88; border-width: 1px;
-            VerticalLayout { padding: 26px; spacing: 12px;
-                Text { text: "I am Vex. Welcome, mortal."; color: #f5eeff; font-size: 26px; font-weight: 900; }
+            background: #141822; border-radius: 10px; border-color: #E5484D88; border-width: 1px;
+            VerticalLayout { alignment: start; padding: 26px; spacing: 16px;
+                Text { text: "Welcome to Roventis Agent"; color: #ECEEF4; font-size: 26px; font-weight: 700; }
                 Text { text: "1. Model: one-click setup downloads Qwen3-8B (5.49 GB) + llama.cpp runner, only on your click. Or use LM Studio / KoboldCpp.\n2. Talk: type, mic, wake word, or Alt+Space anywhere.\n3. Modes: Chat, Computer, Coding, Browser, Pilot, Multi-Agent.\n4. Safety: every shell/write/click approval shows the exact action. Passwords/cards/OTP: you type them, never Vex.\n5. Detail: Dashboard for live stats, diagnostics, doc search, scheduled tasks, export. Ctrl+K palette for everything.";
-                       color: #e9e2ff; font-size: 14px; wrap: word-wrap; }
+                       color: #D8DCE6; font-size: 14px; wrap: word-wrap; }
                 HorizontalLayout { spacing: 10px;
                     GlassBtn { label: "Set up model"; primary: true; width: 170px;
                                clicked => { root.show-onboard = false; root.show-setup = true; root.setup-detect(); } }
@@ -588,25 +640,25 @@ export component PetWindow inherits Window {
     callback hide-pet();
     callback quit-pet();
     Rectangle {
-        border-radius: 20px; background: #0d071633;
+        border-radius: 10px; background: #0B0D1266;
         VerticalLayout {
             padding: 8px; spacing: 6px;
             Rectangle {
-                border-radius: 12px; background: #241233e6; border-width: 1px; border-color: #ff5c6c66;
+                border-radius: 12px; background: #171B26; border-width: 1px; border-color: #E5484D66;
                 VerticalLayout { padding: 7px;
-                    Text { text: root.bubble; color: #f5eeff; font-size: 12px; font-weight: 600;
+                    Text { text: root.bubble; color: #ECEEF4; font-size: 12px; font-weight: 600;
                            wrap: word-wrap; horizontal-alignment: center; } }
             }
             Rectangle { vertical-stretch: 1;
-                Text { text: "VEX"; color: #ff5c6c; font-size: 26px; font-weight: 900;
-                       letter-spacing: 5px; horizontal-alignment: center; vertical-alignment: center; }
+                Text { text: "VEX"; color: #E5484D; font-size: 26px; font-weight: 700;
+                       letter-spacing: 3px; horizontal-alignment: center; vertical-alignment: center; }
             }
             if root.show-menu: VerticalLayout {
                 spacing: 5px;
                 for item in ["Open app", "Mute / unmute", "Hide pet", "Quit pet"]: Rectangle {
-                    height: 32px; border-radius: 9px; background: #1e1430e6;
-                    border-width: 1px; border-color: #ffffff22;
-                    Text { text: item; color: #f5eeff; font-size: 12px; font-weight: 700;
+                    height: 32px; border-radius: 9px; background: #171B26;
+                    border-width: 1px; border-color: #262C3D;
+                    Text { text: item; color: #ECEEF4; font-size: 12px; font-weight: 700;
                            horizontal-alignment: center; vertical-alignment: center; }
                     TouchArea { clicked => {
                         if item == "Open app" { root.open-app(); }
@@ -1081,6 +1133,15 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_set_vision(cfg.vision_enabled);
     if std::env::var("ROVENTIS_SETTINGS").is_ok() {
         ui.set_show_settings(true);
+    }
+    // Screenshot/QA hook: ROVENTIS_SCREEN=settings|dashboard|palette|help|onboard
+    match std::env::var("ROVENTIS_SCREEN").as_deref() {
+        Ok("settings") => ui.set_show_settings(true),
+        Ok("dashboard") => ui.set_show_dashboard(true),
+        Ok("palette") => ui.set_show_palette(true),
+        Ok("help") => ui.set_show_help(true),
+        Ok("onboard") => ui.set_show_onboard(true),
+        _ => {}
     }
     ui.set_pet_enabled(cfg.pet_enabled);
     ui.set_reduced_motion(cfg.reduced_motion);
