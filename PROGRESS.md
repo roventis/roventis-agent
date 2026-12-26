@@ -1,5 +1,30 @@
 # Roventis Agent — Progress
 
+## v7.0.0 Million-dollar UI/design (2026-12-26)
+Design System v7 (design/DESIGN-v7.md + tokens.json): deeper slate
+bg #08090D/surface #0F1117/raised #161923, concentric radius 8-16,
+soft shadows, type 11-28 weights 400-700, measured WCAG AA
+(text 18.1:1, muted 8.5:1, faint 5.2:1, white-on-accent 3.9:1
+large/bold only). Custom 34-glyph stroke Icon component (Slint
+Paths, 24px grid, 1.8 stroke), LogoMark brand (sidebar/onboarding/
+messages/pet), assets/icon.png+.ico (window icon + Windows exe
+icon via build.rs winresource, ProductName/CompanyName set).
+GlassBtn/Pill icon+label hover/pressed, IconBtn, ModalHeader one
+pattern (settings/dashboard/models/palette/help), chat avatars +
+inset user bubbles + typing dots, empty-state orb + suggestion
+cards, toast check+shadow, model/palette/session row hover,
+std-widget Palette accent/selection. QA hooks extended:
+ROVENTIS_SCREEN=approval|update|toast|templates. Screenshots
+v7-{main,empty,models,dashboard,settings,palette,help,onboard,
+update,approval,toast}.png + v7-before-{main,models}.png.
+All v6 features/safeguards preserved, character paused.
+Skills applied: ui-design-system, ui-final-polish, better-ui,
+design-token-contrast, typography-first, dark-mode, glassmorphism
+(restrained), micro-interaction, motion-design, dashboard-design,
+agency-desktop-app-engineer, icon design, rust/rust-review,
+github-release-assistant/management.
+Windows launch NOT TESTED.
+
 ## v6.0.0 Easy model selection + auto-update + professional repo (2026-12-26)
 New src/models.rs: GGUF scan (Downloads/Documents/LM Studio/app/
 removable drives incl pendrive, depth-3 bounded), quant/params parse,

@@ -1,5 +1,12 @@
 # Changelog
 
+## v7.0.0 — Million-dollar UI/design
+- **Design System v7** ([design/DESIGN-v7.md](design/DESIGN-v7.md)): deeper slate tokens, concentric radius 8–16, soft elevation shadows, refined type scale, WCAG AA contrast measured (text 18.1:1, muted 8.5:1, faint 5.2:1).
+- **Custom icon set**: 34 stroke glyphs drawn as Slint Paths (modes, models, dashboard, commands, send/mic/attach, approval shield…), icon+label buttons, no emoji.
+- **Brand**: Roventis logo mark in sidebar/onboarding/messages/pet, window + exe icon (`assets/icon.ico` embedded on Windows).
+- **Every screen polished**: main/chat (avatars, inset user bubbles, typing dots), empty state with orb + suggestion cards, models, dashboard, settings, palette, help, onboarding, update banner, approval, toast — one ModalHeader pattern, hover/pressed states, reduced-motion respected.
+- All v6 features/safeguards preserved: model picker, auto-update + rollback, approvals, sandbox.
+
 ## v6.0.0 — Easy model selection + auto-update + professional repo
 - **Models picker**: auto-scan Downloads/Documents/LM Studio/app/pendrive for `.gguf`, size/quant/params/context/fit badge (16 GB + RTX 3050), search, one-click select, add file/folder path, favourites, recent, profiles, load presets (precise/balanced/creative), GPU layers/context/threads runner args, unload/free RAM, test model.
 - **Download catalog**: Qwen3-8B abliterated 5.49 GB (default), 4B 2.5 GB, 1.7B 1.28 GB, 14B 9 GB — sizes + license, explicit click, resumable setup flow.

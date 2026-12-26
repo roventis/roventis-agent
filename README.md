@@ -1,6 +1,6 @@
 # Roventis Agent
 
-### One lightweight native Rust AI agent for Windows — local brain, easy model picker, auto-update.
+### One lightweight native Rust AI agent for Windows — million-dollar UI, local brain, easy model picker, auto-update.
 
 [![CI](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/roventis/roventis-agent)](https://github.com/roventis/roventis-agent/releases/latest)
@@ -11,9 +11,11 @@
 
 Chat, computer control, coding, real browser clicking, Pilot master control and multi-agent — powered by a **local** GGUF model you pick in one click. No cloud account, no Electron, no Ollama. Neural orb HUD, evil voice, memory brain, skills, desktop pet, Alt+Space summon.
 
-![Roventis Agent v6 model picker](screenshots/v6-models.png)
+![Roventis Agent v7 main](screenshots/v7-main.png)
 
-![Roventis Agent main](screenshots/v5-main.png)
+![Roventis Agent v7 model picker](screenshots/v7-models.png)
+
+![Roventis Agent v7 dashboard](screenshots/v7-dashboard.png)
 
 ## Install (3 steps)
 1. Download `roventis-agent.zip` from [Releases](https://github.com/roventis/roventis-agent/releases/latest) and extract.
@@ -23,6 +25,7 @@ Chat, computer control, coding, real browser clicking, Pilot master control and 
 ## Features
 | Area | What you get |
 |---|---|
+| **Design System v7** | Custom stroke icon set, logo mark + exe icon, concentric radius, soft shadows, hover/pressed everywhere, typing indicator, WCAG AA text — see [design/DESIGN-v7.md](design/DESIGN-v7.md) |
 | **Easy model selection** | Auto-scan PC + pendrive for `.gguf`, fit badge for 16 GB + RTX 3050, search, one-click select, download catalog, presets, profiles, unload |
 | **Auto-update** | Startup check, banner + changelog, one-click download, SHA256 verify, apply on restart, rollback |
 | Modes | Chat · Computer · Coding · Browser (real clicking) · Pilot · Multi-Agent |
