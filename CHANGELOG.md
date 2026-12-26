@@ -1,0 +1,20 @@
+# Changelog
+
+## v6.0.0 — Easy model selection + auto-update + professional repo
+- **Models picker**: auto-scan Downloads/Documents/LM Studio/app/pendrive for `.gguf`, size/quant/params/context/fit badge (16 GB + RTX 3050), search, one-click select, add file/folder path, favourites, recent, profiles, load presets (precise/balanced/creative), GPU layers/context/threads runner args, unload/free RAM, test model.
+- **Download catalog**: Qwen3-8B abliterated 5.49 GB (default), 4B 2.5 GB, 1.7B 1.28 GB, 14B 9 GB — sizes + license, explicit click, resumable setup flow.
+- **Advanced**: context usage meter, prompt templates, conversation branching helper, per-mode model assignment, settings+profiles export (secrets stripped) / import validation, perf overlay helper, palette + instant commands (`models`, `templates`, `export settings`).
+- **Auto-update obvious**: on by default (toggle in Settings), startup check, update banner with version + changelog line, one-click Download + apply, progress MB, SHA256 verify (refuses unverifiable), staged apply on restart, backup + Rollback button, manual Check, last-checked time. Repo is public — works for everyone, no token.
+- **Repo professional**: README hero/badges/feature table/install/FAQ, docs/, CONTRIBUTING, CODE_OF_CONDUCT, SECURITY, issue/PR templates, topics/description.
+
+## v5.0.0 — OpenUltron feature base (clean-room)
+Neural orb HUD (10 states), thinking effort, routines, PC care, news/timers/language, screen explain, hardening. No OpenUltron code copied/run; Apache-2.0 attribution in NOTICE.
+
+## v4.0.0 — Professional design overhaul
+Design System v4: slate surfaces, one red accent, all screens polished.
+
+## v3.2.0 / v3.1.0 / v3.0.0 — Ultra character + detailed software
+401,962-face Vex, dashboard, palette, diagnostics, doc search, scheduled tasks, skins/emotes.
+
+## v2.x — Colour/textured/clear-face Vex, memory, evil voice, browser control, pet, tray/hotkey, auto-update core.
+## v1.0.0 — First Rust + Slint release.

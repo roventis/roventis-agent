@@ -11,6 +11,7 @@ pub mod extras;
 pub mod instant;
 pub mod llm;
 pub mod memory;
+pub mod models;
 pub mod personality;
 pub mod pilot;
 pub mod setup;

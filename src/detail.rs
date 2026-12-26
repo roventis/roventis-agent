@@ -1291,6 +1291,27 @@ pub fn palette_commands() -> Vec<PaletteCmd> {
         ),
         cmd("Switch model", "Pick a GGUF model file", "switch_model"),
         cmd(
+            "Model picker",
+            "Scan, fit badge, one-click select",
+            "open_models",
+        ),
+        cmd(
+            "Download model catalog",
+            "Free GGUF sizes + license",
+            "open_models",
+        ),
+        cmd(
+            "Prompt templates",
+            "Explain/code/debug/script starters",
+            "templates",
+        ),
+        cmd(
+            "Export settings",
+            "Settings + profiles JSON, no secrets",
+            "export_settings",
+        ),
+        cmd("Regenerate reply", "Re-run last prompt", "regenerate"),
+        cmd(
             "System stats",
             "CPU, RAM, disk, GPU, uptime",
             "system_stats",
@@ -1743,7 +1764,7 @@ mod tests {
             .all(|c| !c.label.is_empty() && !c.action.is_empty()));
         assert_eq!(filter_palette("").len(), all.len());
         let hits = filter_palette("export");
-        assert_eq!(hits.len(), 2);
+        assert_eq!(hits.len(), 3);
         assert!(hits.iter().all(|c| c.action.starts_with("export_")));
         // Subsequence fuzzy: "sysstat" -> System stats first.
         let hits = filter_palette("sysstat");

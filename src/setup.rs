@@ -742,6 +742,19 @@ impl Runner {
     /// -ngl 99 -c 8192`. Returns as soon as the process is spawned;
     /// use [`Runner::wait_healthy`] before sending chat requests.
     pub fn start(llama_server_path: &Path, gguf_path: &Path, port: u16) -> Result<Runner, String> {
+        Self::start_with(
+            llama_server_path,
+            gguf_path,
+            port,
+            &crate::models::LoadSettings::default(),
+        )
+    }
+    pub fn start_with(
+        llama_server_path: &Path,
+        gguf_path: &Path,
+        port: u16,
+        load: &crate::models::LoadSettings,
+    ) -> Result<Runner, String> {
         if !llama_server_path.is_file() {
             return Err(format!(
                 "llama-server not found: {}",
@@ -756,7 +769,7 @@ impl Runner {
             .arg(gguf_path)
             .args(["--host", "127.0.0.1", "--port"])
             .arg(port.to_string())
-            .args(["-ngl", "99", "-c", "8192"])
+            .args(load.runner_args())
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());

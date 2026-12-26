@@ -64,6 +64,14 @@ pub struct Config {
     pub language: String,
     /// v5: sidebar HUD classic (neural orb) | character (Vex panel, untouched)
     pub hud_mode: String,
+    /// v6 easy model selection
+    pub model_folders: Vec<String>,
+    pub model_favourites: Vec<String>,
+    pub recent_models: Vec<String>,
+    pub load: crate::models::LoadSettings,
+    pub mode_models: std::collections::HashMap<String, String>,
+    pub active_profile: String,
+    pub update_last_checked: String,
 }
 
 impl Default for Config {
@@ -88,7 +96,7 @@ impl Default for Config {
             pet_enabled: false,
             pet_x: -1,
             pet_y: -1,
-            auto_update_check: false,
+            auto_update_check: true,
             update_endpoint: "https://api.github.com/repos/roventis/roventis-agent/releases/latest"
                 .into(),
             skill_pick: "Auto skill".into(),
@@ -106,6 +114,13 @@ impl Default for Config {
             effort: "normal".into(),
             language: "en".into(),
             hud_mode: "classic".into(),
+            model_folders: Vec::new(),
+            model_favourites: Vec::new(),
+            recent_models: Vec::new(),
+            load: crate::models::LoadSettings::default(),
+            mode_models: std::collections::HashMap::new(),
+            active_profile: String::new(),
+            update_last_checked: String::new(),
         }
     }
 }
@@ -150,6 +165,7 @@ impl Config {
         if !matches!(self.hud_mode.as_str(), "classic" | "character") {
             e.push("hud_mode must be classic or character".into());
         }
+        e.extend(self.load.validate());
         if !(1..=50).contains(&self.max_steps) {
             e.push("max_steps 1..50".into());
         }

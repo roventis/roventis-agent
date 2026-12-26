@@ -38,6 +38,9 @@ pub enum Instant {
     RoutineList,
     RoutineDelete(String),
     AppUsage,
+    ListModels,
+    Templates,
+    ExportSettings,
 }
 
 impl Instant {
@@ -115,6 +118,11 @@ pub fn parse(text: &str) -> Option<Instant> {
         "character mode" | "character hud" | "vex mode" => {
             return Some(Instant::SetHud("character".into()))
         }
+        "models" | "list models" | "my models" | "select model" | "model picker" => {
+            return Some(Instant::ListModels)
+        }
+        "templates" | "prompt templates" | "list templates" => return Some(Instant::Templates),
+        "export settings" | "backup settings" => return Some(Instant::ExportSettings),
         "list routines" | "routines" | "show routines" | "my routines" => {
             return Some(Instant::RoutineList)
         }
@@ -300,6 +308,33 @@ fn open_with_os(target: &str) -> Result<(), String> {
 
 pub async fn execute(cmd: &Instant, workspace: &str) -> Result<String, String> {
     Ok(match cmd {
+        Instant::ListModels => {
+            let cfg = crate::config::Config::load();
+            let folders = crate::models::default_scan_folders(&cfg.model_folders);
+            let models = crate::models::scan_models(&folders, &cfg.model_favourites, &cfg.gguf_path);
+            if models.is_empty() {
+                "No .gguf models found. Open Models (top bar) to download Qwen3-8B 5.49GB or add a folder/pendrive path.".into()
+            } else {
+                let mut out = format!("{} model(s). Click Models (top bar) to select easily:\n", models.len());
+                for m in models.iter().take(20) { out.push_str(&m.row()); out.push('\n'); }
+                out
+            }
+        }
+        Instant::Templates => {
+            let mut out = "Prompt templates (type the name in chat or use palette):\n".to_string();
+            for (n, t) in crate::models::prompt_templates() { out.push_str(&format!("- {n}: {t}\n")); }
+            out
+        }
+        Instant::ExportSettings => {
+            let cfg = crate::config::Config::load();
+            let dir = crate::config::app_data_dir().join("exports");
+            let _ = std::fs::create_dir_all(&dir);
+            let path = dir.join("roventis-settings.json");
+            match std::fs::write(&path, crate::models::export_bundle(&cfg)) {
+                Ok(()) => format!("Settings + profiles exported (API key removed): {}", path.display()),
+                Err(e) => format!("Export failed: {e}"),
+            }
+        }
         Instant::Time => chrono::Local::now().format("It is %I:%M %p.").to_string(),
         Instant::Date => chrono::Local::now()
             .format("Today is %A, %d %B %Y.")

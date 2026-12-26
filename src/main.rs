@@ -233,6 +233,9 @@ export component AppWindow inherits Window {
     in-out property <string> setup-status: "";
     in-out property <float> setup-progress: 0;
     in-out property <string> update-status: "";
+    in-out property <string> update-banner: "";
+    in-out property <string> update-last-checked: "";
+    callback update-rollback();
     in-out property <bool> pet-enabled: false;
     in-out property <bool> reduced-motion: false;
     in-out property <bool> auto-update: false;
@@ -324,6 +327,26 @@ export component AppWindow inherits Window {
     callback vex-skin(string);
     callback vex-emote(string);
     callback onboard-done();
+    // v6 easy model selection + advanced
+    in-out property <bool> show-models: false;
+    in-out property <[string]> model-rows;
+    in-out property <string> model-query: "";
+    in-out property <string> model-status: "";
+    in-out property <string> model-path-input: "";
+    in-out property <string> load-preset: "balanced";
+    in-out property <string> context-meter: "";
+    in-out property <string> perf-overlay: "";
+    callback models-refresh(string);
+    callback model-pick(int);
+    callback model-fav(int);
+    callback model-add-path();
+    callback model-catalog(int);
+    callback load-preset-picked(string);
+    callback profile-save();
+    callback profile-pick(int);
+    callback model-unload();
+    callback model-test();
+    callback template-pick(int);
 
     HorizontalLayout {
         padding: 12px; spacing: 12px;
@@ -455,10 +478,21 @@ export component AppWindow inherits Window {
                     clicked => { root.mode = m; root.mode-changed(m); }
                 }
                 Rectangle { horizontal-stretch: 1; }
+                GlassBtn { label: "Models"; width: 92px; primary: true; clicked => { root.show-models = true; root.models-refresh(""); } }
                 GlassBtn { label: "Dashboard"; width: 104px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
                 GlassBtn { label: "Commands"; width: 104px; clicked => { root.show-palette = true; root.palette-filter(""); } }
                 GlassBtn { label: "Help"; width: 72px; clicked => { root.show-help = true; } }
                 GlassBtn { label: "Screen"; width: 86px; clicked => { root.screen(); } }
+                }
+            }
+            if root.update-banner != "": Rectangle {
+                height: 44px; border-radius: 10px; background: #2A1418;
+                border-width: 1px; border-color: #E5484D;
+                HorizontalLayout { padding: 8px; spacing: 8px;
+                    Text { text: root.update-banner; color: #ECEEF4; font-size: 13px; font-weight: 600;
+                           vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
+                    GlassBtn { label: "Download + apply"; primary: true; width: 170px; clicked => { root.update-apply(); } }
+                    GlassBtn { label: "Later"; width: 80px; clicked => { root.update-banner = ""; } }
                 }
             }
             HorizontalLayout {
@@ -571,7 +605,7 @@ export component AppWindow inherits Window {
                 LineEdit { text <=> root.attach-path; horizontal-stretch: 1;
                            placeholder-text: "Attach file path (preview into message)…"; }
                 GlassBtn { label: "Attach"; width: 80px; clicked => { root.attach-file(); } }
-                Text { text: root.reply-stats; color: #A79DF5; font-size: 11px; vertical-alignment: center; }
+                Text { text: root.reply-stats + (root.context-meter == "" ? "" : "  ·  " + root.context-meter); color: #A79DF5; font-size: 11px; vertical-alignment: center; }
             }
             HorizontalLayout { spacing: 8px; height: 30px;
                 NeuralOrb { state: root.orb-state; reduced: root.reduced-motion;
@@ -680,8 +714,9 @@ export component AppWindow inherits Window {
                         spacing: 10px;
                         GlassBtn { label: "Check for updates"; width: 180px; clicked => { root.update-check(); } }
                         GlassBtn { label: "Download + apply update"; width: 220px; clicked => { root.update-apply(); } }
+                        GlassBtn { label: "Rollback"; danger: true; width: 120px; clicked => { root.update-rollback(); } }
                     }
-                    Text { text: root.update-status; color: #A79DF5; font-size: 12px; wrap: word-wrap; }
+                    Text { text: (root.update-last-checked == "" ? "" : "Last checked: " + root.update-last-checked + "\n") + root.update-status; color: #A79DF5; font-size: 12px; wrap: word-wrap; }
                     Text { text: "Model: huggingface.co/ggufvault/Huihui-Qwen3-8B-abliterated-v2-GGUF (Q4_K_M, 5.49 GB). Local runner: official llama.cpp (MIT). Browser cannot click inside pages. Pilot: Esc-Esc stops; never types passwords/cards. Skills are instructions only — they cannot bypass approvals or the sandbox.";
                            color: #6B7488; wrap: word-wrap; font-size: 11px; }
                     HorizontalLayout {
@@ -745,6 +780,55 @@ export component AppWindow inherits Window {
                 Text { text: "About: local-first Rust agent. Chat/Computer/Coding/Browser/Pilot/Multi-Agent, evil voice, memory brain, skills, desktop pet Vex (Hunyuan3D-2 clear-face, Kaggle 2xT4). Approvals + sandbox always on; passwords/cards/OTP are typed by you only. Data: %APPDATA%\\RoventisAgent (config, sessions, memory, audit, scheduled).";
                        color: #6B7488; font-size: 11px; wrap: word-wrap; }
             } }
+        }
+    }
+
+    if root.show-models: Rectangle {
+        background: #05070BD9;
+        Rectangle {
+            width: 900px; height: 700px; x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: #141822; border-radius: 10px; border-color: #E5484D66; border-width: 1px;
+            VerticalLayout { padding: 22px; spacing: 10px;
+                HorizontalLayout { spacing: 10px;
+                    Text { text: "Select LLM model — easy"; color: #ECEEF4; font-size: 22px; font-weight: 700; horizontal-stretch: 1; }
+                    GlassBtn { label: "Rescan"; width: 100px; clicked => { root.models-refresh(root.model-query); } }
+                    GlassBtn { label: "Close"; width: 80px; clicked => { root.show-models = false; } }
+                }
+                Text { text: "Auto-scanned: Downloads, Documents, LM Studio, app models, pendrive/removable drives. Badge = fit for 16 GB RAM + RTX 3050. Click a model to select it. ★ = favourite (right list in status)."; color: #9AA3B5; font-size: 12px; wrap: word-wrap; }
+                LineEdit { text <=> root.model-query; placeholder-text: "Search models… (name or quant, e.g. Q4_K_M)";
+                           edited(t) => { root.models-refresh(t); } }
+                ListView { vertical-stretch: 1;
+                    for row[i] in root.model-rows: Rectangle {
+                        height: 38px; border-radius: 8px; background: #171B26;
+                        Text { text: row; color: #ECEEF4; x: 12px; width: parent.width - 20px;
+                               font-size: 12px; vertical-alignment: center; overflow: elide; }
+                        TouchArea { clicked => { root.model-pick(i); } }
+                    }
+                }
+                if root.model-status != "": Text { text: root.model-status; color: #D8DCE6; font-size: 12px; wrap: word-wrap; }
+                SectionLabel { text: "ADD MODEL / FOLDER (paste .gguf path or folder path, incl pendrive E:\\models)"; }
+                HorizontalLayout { spacing: 8px;
+                    LineEdit { text <=> root.model-path-input; horizontal-stretch: 1; placeholder-text: "D:\\models\\my-model.gguf  or  E:\\models"; }
+                    GlassBtn { label: "Add"; primary: true; width: 90px; clicked => { root.model-add-path(); } }
+                }
+                SectionLabel { text: "DOWNLOAD FREE MODEL (explicit click, resumable, disk-checked)"; }
+                HorizontalLayout { spacing: 8px;
+                    GlassBtn { label: "Qwen3-8B 5.49GB"; width: 160px; clicked => { root.model-catalog(0); } }
+                    GlassBtn { label: "Qwen3-4B 2.5GB"; width: 150px; clicked => { root.model-catalog(1); } }
+                    GlassBtn { label: "Qwen3-1.7B 1.28GB"; width: 170px; clicked => { root.model-catalog(2); } }
+                    GlassBtn { label: "Qwen3-14B 9GB"; width: 150px; clicked => { root.model-catalog(3); } }
+                }
+                SectionLabel { text: "LOAD PRESET + PROFILE"; }
+                HorizontalLayout { spacing: 8px;
+                    for pr in ["precise", "balanced", "creative"]: Pill { label: pr; active: root.load-preset == pr;
+                        clicked => { root.load-preset = pr; root.load-preset-picked(pr); } }
+                    GlassBtn { label: "Save profile"; width: 130px; clicked => { root.profile-save(); } }
+                    GlassBtn { label: "Test model"; width: 120px; clicked => { root.model-test(); } }
+                    GlassBtn { label: "Unload / free RAM"; danger: true; width: 170px; clicked => { root.model-unload(); } }
+                }
+                if root.perf-overlay != "": Text { text: root.perf-overlay; color: #6B7488; font-size: 11px; }
+            }
         }
     }
     if root.show-palette: Rectangle {
@@ -887,6 +971,7 @@ struct State {
     session_filter: String,
     palette_actions: Vec<String>,
     gguf_cycle: usize,
+    model_paths: Vec<String>,
 }
 
 thread_local! {
@@ -903,6 +988,46 @@ fn mode_key(label: &str) -> &'static str {
         .find(|m| m.label == label)
         .map(|m| m.key)
         .unwrap_or("chat")
+}
+
+fn refresh_models(ui: &AppWindow, st: &mut State, query: &str) {
+    let folders = roventis_agent::models::default_scan_folders(&st.cfg.model_folders);
+    let all =
+        roventis_agent::models::scan_models(&folders, &st.cfg.model_favourites, &st.cfg.gguf_path);
+    let shown = roventis_agent::models::filter_models(&all, query);
+    st.model_paths = shown.iter().map(|m| m.path.clone()).collect();
+    let rows: Vec<SharedString> = if shown.is_empty() {
+        vec![
+            "No .gguf found yet - download one below or add a folder/path (pendrive works).".into(),
+        ]
+    } else {
+        shown.iter().map(|m| m.row().into()).collect()
+    };
+    ui.set_model_rows(ModelRc::new(VecModel::from(rows)));
+    let profiles = roventis_agent::models::load_profiles();
+    ui.set_model_status(format!(
+        "{} model(s) found - current: {} - preset {} ctx {} temp {} - profiles: {} - recent: {}",
+        all.len(),
+        if st.cfg.gguf_path.is_empty() { "none selected".to_string() } else { st.cfg.model.clone() },
+        st.cfg.load.preset, st.cfg.load.context, st.cfg.load.temperature,
+        if profiles.is_empty() { "none".to_string() } else { profiles.iter().map(|p| p.name.clone()).collect::<Vec<_>>().join(", ") },
+        st.cfg.recent_models.len()
+    ).into());
+    let text = st
+        .store
+        .sessions
+        .get(st.current)
+        .map(|x| {
+            x.messages
+                .iter()
+                .map(|m| m.1.clone())
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .unwrap_or_default();
+    let used = roventis_agent::detail::estimate_tokens(&text);
+    let (_pct, label) = roventis_agent::models::context_meter(used, st.cfg.load.context);
+    ui.set_context_meter(label.into());
 }
 
 fn refresh(ui: &AppWindow, st: &State) {
@@ -1325,6 +1450,7 @@ fn main() -> Result<(), slint::PlatformError> {
         session_filter: String::new(),
         palette_actions: Vec::new(),
         gguf_cycle: 0,
+        model_paths: Vec::new(),
     }));
     UI_STATE.with(|s| *s.borrow_mut() = Some(state.clone()));
     ui.set_mode(agent::mode(&cfg.mode).label.into());
@@ -1348,11 +1474,16 @@ fn main() -> Result<(), slint::PlatformError> {
         Ok("palette") => ui.set_show_palette(true),
         Ok("help") => ui.set_show_help(true),
         Ok("onboard") => ui.set_show_onboard(true),
+        Ok("models") => {
+            ui.set_show_models(true);
+            ui.invoke_models_refresh("".into());
+        }
         _ => {}
     }
     ui.set_pet_enabled(cfg.pet_enabled);
     ui.set_reduced_motion(cfg.reduced_motion);
     ui.set_auto_update(cfg.auto_update_check);
+    ui.set_update_last_checked(cfg.update_last_checked.clone().into());
     ui.set_skill_pick(cfg.skill_pick.clone().into());
     ui.set_intensity(cfg.intensity.clone().into());
     ui.set_memory_enabled(cfg.memory_enabled);
@@ -1839,6 +1970,195 @@ fn main() -> Result<(), slint::PlatformError> {
         ui.set_dash_text(dash_text(st).into());
         refresh(ui, st);
     });
+
+    wire!(
+        on_models_refresh,
+        |ui: &AppWindow, st: &mut State, q: SharedString| {
+            refresh_models(ui, st, &q);
+        }
+    );
+    wire!(on_model_pick, |ui: &AppWindow, st: &mut State, idx: i32| {
+        let Some(path) = st.model_paths.get(idx.max(0) as usize).cloned() else {
+            return;
+        };
+        st.cfg.gguf_path = path.clone();
+        st.cfg.model = std::path::Path::new(&path)
+            .file_stem()
+            .map(|x| x.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        st.cfg.recent_models.retain(|r| r != &path);
+        st.cfg.recent_models.insert(0, path.clone());
+        st.cfg.recent_models.truncate(10);
+        let _ = st.cfg.save();
+        ui.set_set_gguf(path.into());
+        ui.set_set_model(st.cfg.model.clone().into());
+        toast(
+            ui,
+            &format!(
+                "Selected {} - restart runner / Test model to load",
+                st.cfg.model
+            ),
+        );
+        refresh_models(ui, st, "");
+        refresh(ui, st);
+    });
+    wire!(on_model_fav, |ui: &AppWindow, st: &mut State, idx: i32| {
+        if let Some(path) = st.model_paths.get(idx.max(0) as usize).cloned() {
+            if st.cfg.model_favourites.contains(&path) {
+                st.cfg.model_favourites.retain(|f| f != &path);
+            } else {
+                st.cfg.model_favourites.push(path);
+            }
+            let _ = st.cfg.save();
+            refresh_models(ui, st, "");
+        }
+    });
+    wire0!(on_model_add_path, |ui: &AppWindow,
+                               st: &mut State,
+                               _a: ()| {
+        let input = ui.get_model_path_input().to_string();
+        let path = std::path::PathBuf::from(input.trim().trim_matches('"'));
+        if path.is_file() && input.to_lowercase().ends_with(".gguf") {
+            st.cfg.gguf_path = path.to_string_lossy().into_owned();
+            st.cfg.model = path
+                .file_stem()
+                .map(|x| x.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            if let Some(parent) = path.parent() {
+                let f = parent.to_string_lossy().into_owned();
+                if !st.cfg.model_folders.contains(&f) {
+                    st.cfg.model_folders.push(f);
+                }
+            }
+            toast(ui, &format!("Added + selected {}", st.cfg.model));
+        } else if path.is_dir() {
+            let f = path.to_string_lossy().into_owned();
+            if !st.cfg.model_folders.contains(&f) {
+                st.cfg.model_folders.push(f);
+            }
+            toast(ui, "Folder added - rescanning");
+        } else {
+            toast(
+                ui,
+                "Path not found - paste a real .gguf file or folder path",
+            );
+            return;
+        }
+        let _ = st.cfg.save();
+        ui.set_model_path_input("".into());
+        refresh_models(ui, st, "");
+    });
+    wire!(on_model_catalog, |ui: &AppWindow,
+                             st: &mut State,
+                             idx: i32| {
+        let cat = roventis_agent::models::catalog();
+        let Some(entry) = cat.get(idx.max(0) as usize) else {
+            return;
+        };
+        // Reuse setup download flow status; explicit click only, disk-checked in setup.
+        ui.set_show_models(false);
+        ui.set_show_setup(true);
+        ui.set_setup_status(
+            format!(
+                "Download {} ({:.2} GB, {}) - use Download button; file: {}",
+                entry.name, entry.size_gb, entry.license, entry.filename
+            )
+            .into(),
+        );
+        toast(
+            ui,
+            &format!("Catalog: {} - confirm download in setup", entry.name),
+        );
+        let _ = st;
+    });
+    wire!(
+        on_load_preset_picked,
+        |ui: &AppWindow, st: &mut State, name: SharedString| {
+            let ctx = st.cfg.load.context;
+            st.cfg.load = roventis_agent::models::LoadSettings::preset(&name);
+            st.cfg.load.context = ctx;
+            st.cfg.temperature = st.cfg.load.temperature;
+            let _ = st.cfg.save();
+            toast(
+                ui,
+                &format!(
+                    "Preset {name}: temp {} top-p {}",
+                    st.cfg.load.temperature, st.cfg.load.top_p
+                ),
+            );
+            refresh_models(ui, st, "");
+        }
+    );
+    wire0!(on_profile_save, |ui: &AppWindow, st: &mut State, _a: ()| {
+        if st.cfg.gguf_path.is_empty() {
+            toast(ui, "Select a model first, then save profile");
+            return;
+        }
+        let name = format!(
+            "{}-{}",
+            st.cfg.model.chars().take(24).collect::<String>(),
+            st.cfg.load.preset
+        );
+        let list = roventis_agent::models::upsert_profile(
+            roventis_agent::models::load_profiles(),
+            roventis_agent::models::Profile {
+                name: name.clone(),
+                gguf_path: st.cfg.gguf_path.clone(),
+                model: st.cfg.model.clone(),
+                load: st.cfg.load.clone(),
+            },
+        );
+        match roventis_agent::models::save_profiles(&list) {
+            Ok(()) => {
+                st.cfg.active_profile = name.clone();
+                let _ = st.cfg.save();
+                toast(ui, &format!("Profile saved: {name}"));
+            }
+            Err(e) => toast(ui, &format!("Profile save failed: {e}")),
+        }
+        refresh_models(ui, st, "");
+    });
+    wire!(on_profile_pick, |ui: &AppWindow,
+                            st: &mut State,
+                            idx: i32| {
+        let profiles = roventis_agent::models::load_profiles();
+        if let Some(p) = profiles.get(idx.max(0) as usize) {
+            st.cfg.gguf_path = p.gguf_path.clone();
+            st.cfg.model = p.model.clone();
+            st.cfg.load = p.load.clone();
+            st.cfg.active_profile = p.name.clone();
+            let _ = st.cfg.save();
+            ui.set_load_preset(p.load.preset.clone().into());
+            toast(ui, &format!("Profile: {} - restart runner to load", p.name));
+            refresh_models(ui, st, "");
+        }
+    });
+    wire0!(on_model_unload, |ui: &AppWindow, st: &mut State, _a: ()| {
+        if let Some(mut r) = st.runner.take() {
+            let _ = r.stop();
+            toast(ui, "Model unloaded - RAM freed");
+        } else {
+            toast(
+                ui,
+                "No local runner running (LM Studio/Kobold models unload in that app)",
+            );
+        }
+        ui.set_perf_overlay("unloaded".into());
+    });
+    wire0!(on_model_test, |ui: &AppWindow, st: &mut State, _a: ()| {
+        ui.invoke_test_connection();
+        let _ = st;
+    });
+    wire!(on_template_pick, |ui: &AppWindow,
+                             st: &mut State,
+                             idx: i32| {
+        let templates = roventis_agent::models::prompt_templates();
+        if let Some((_n, text)) = templates.get(idx.max(0) as usize) {
+            ui.set_input_text((*text).into());
+            toast(ui, "Template loaded into composer");
+        }
+        let _ = st;
+    });
     wire!(
         on_palette_filter,
         |ui: &AppWindow, st: &mut State, q: SharedString| {
@@ -1874,9 +2194,9 @@ fn main() -> Result<(), slint::PlatformError> {
             "search_docs" => ui.set_show_dashboard(true),
             "export_md" => ui.invoke_export_chat("md".into()),
             "export_html" => ui.invoke_export_chat("html".into()),
-            "switch_model" => {
-                ui.set_show_dashboard(true);
-                ui.invoke_model_switch();
+            "switch_model" | "open_models" => {
+                ui.set_show_models(true);
+                ui.invoke_models_refresh("".into());
             }
             "memory" | "skills" => ui.set_show_settings(true),
             "toggle_voice" => {
@@ -2264,15 +2584,23 @@ fn main() -> Result<(), slint::PlatformError> {
                 let r = rt.block_on(roventis_agent::update::check_for_update(&endpoint));
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = ui_weak2.upgrade() {
+                        {
+                            let now = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
+                            ui.set_update_last_checked(now.clone().into());
+                            let st = ui_state();
+                            st.borrow_mut().cfg.update_last_checked = now;
+                            let _ = st.borrow().cfg.save();
+                        }
                         match r {
                             Ok(Some(rel)) => {
+                                ui.set_update_banner(roventis_agent::update::update_banner(&rel.version, &rel.notes).into());
                                 ui.set_update_status(format!("Update {} available.\n{}\nClick Download + apply (SHA256 verified, backup kept).",
                                     rel.version, rel.notes.chars().take(400).collect::<String>()).into());
                                 ui_state().borrow_mut().last_release = Some(rel);
                             }
-                            Ok(None) => ui.set_update_status(format!("Up to date (v{}). Private repo note: updates need the repo public or a token.",
+                            Ok(None) => ui.set_update_status(format!("Up to date (v{}). Repo is public - auto-update works for everyone.",
                                 roventis_agent::update::CURRENT_VERSION).into()),
-                            Err(e) => ui.set_update_status(format!("Update check: {e} (private repo / no release yet is expected until published)").into()),
+                            Err(e) => ui.set_update_status(format!("Update check: {e}").into()),
                         }
                     }
                 });
@@ -2322,6 +2650,21 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_update_rollback(move || {
+            let ui = ui_weak.unwrap();
+            match std::env::current_exe()
+                .map_err(|e| e.to_string())
+                .and_then(|exe| roventis_agent::update::rollback(&exe))
+            {
+                Ok(_) => ui.set_update_status(
+                    "Rollback staged from backup. Restart Roventis Agent to apply.".into(),
+                ),
+                Err(e) => ui.set_update_status(format!("Rollback: {e}").into()),
+            }
+        });
+    }
     wire!(
         on_intensity_picked,
         |_ui: &AppWindow, st: &mut State, v: SharedString| {
@@ -2450,6 +2793,9 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     if !state.borrow().cfg.setup_done {
         ui.set_show_onboard(true);
+    }
+    if std::env::var("ROVENTIS_SCREEN").as_deref() == Ok("models") {
+        ui.invoke_models_refresh("".into());
     }
     ui.run()
 }

@@ -1,22 +1,49 @@
-# Roventis Agent — Vex
+# Roventis Agent
 
-![CI](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml/badge.svg)
-![Rust](https://img.shields.io/badge/Rust-native-orange)
-![Windows](https://img.shields.io/badge/Windows-11-blue)
-![Local](https://img.shields.io/badge/model-local%20Qwen3--8B-red)
+### One lightweight native Rust AI agent for Windows — local brain, easy model picker, auto-update.
 
-**One lightweight native Rust app** with a small evil anime demon inside.
-**Vex** lives in the sidebar (real-time Three.js 3D), talks with a deep evil
-voice, remembers you, haunts your desktop as a pet, and controls your PC —
-chat, computer, coding, real browser clicking, Pilot master control and
-multi-agent — powered by a **local** Qwen3-8B abliterated GGUF. No cloud,
-no account, no Electron.
+[![CI](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/roventis/roventis-agent)](https://github.com/roventis/roventis-agent/releases/latest)
+![Platform](https://img.shields.io/badge/Windows-11-blue)
+![Rust](https://img.shields.io/badge/Rust-native%20Slint-orange)
+![Local](https://img.shields.io/badge/model-local%20GGUF-red)
+![License](https://img.shields.io/badge/license-see%20LICENSE-lightgrey)
 
-![Vex generated model](screenshots/gen-app-idle.png)
+Chat, computer control, coding, real browser clicking, Pilot master control and multi-agent — powered by a **local** GGUF model you pick in one click. No cloud account, no Electron, no Ollama. Neural orb HUD, evil voice, memory brain, skills, desktop pet, Alt+Space summon.
 
-![Vex Paint-textured front](screenshots/gen-textured-front.png)
+![Roventis Agent v6 model picker](screenshots/v6-models.png)
 
+![Roventis Agent main](screenshots/v5-main.png)
 
+## Install (3 steps)
+1. Download `roventis-agent.zip` from [Releases](https://github.com/roventis/roventis-agent/releases/latest) and extract.
+2. Run `RoventisAgent.exe` (unsigned: SmartScreen → More info → Run anyway).
+3. Click **Models** → download Qwen3-8B (5.49 GB) or pick any `.gguf` already on your PC/pendrive → talk.
+
+## Features
+| Area | What you get |
+|---|---|
+| **Easy model selection** | Auto-scan PC + pendrive for `.gguf`, fit badge for 16 GB + RTX 3050, search, one-click select, download catalog, presets, profiles, unload |
+| **Auto-update** | Startup check, banner + changelog, one-click download, SHA256 verify, apply on restart, rollback |
+| Modes | Chat · Computer · Coding · Browser (real clicking) · Pilot · Multi-Agent |
+| Voice | Wake word, evil TTS, push-to-talk, routines, timers, news, PC care |
+| Memory + skills | Local memory brain, SKILL.md skills, prompt templates, doc search |
+| Desktop | Neural orb HUD / Vex character panel, desktop pet, tray, Alt+Space |
+| Safety | Approval for shell/write/clicks, sandbox, never types passwords/cards/OTP |
+
+## Model setup
+Default: Huihui-Qwen3-8B-abliterated-v2 Q4_K_M (5.49 GB). Catalog also: Qwen3-4B 2.5 GB, 1.7B 1.28 GB, 14B 9 GB. Backends: built-in llama.cpp runner, LM Studio, KoboldCpp. Details: [docs/MODELS.md](docs/MODELS.md) · [docs/AUTO-UPDATE.md](docs/AUTO-UPDATE.md) · [docs/FAQ.md](docs/FAQ.md) · [CHANGELOG](CHANGELOG.md)
+
+## Privacy & safeguards
+Local-first: model, memory, sessions and audit stay in `%APPDATA%\RoventisAgent`. Approvals show the exact command/click. Passwords, cards and OTPs are typed by you only — the agent refuses. Updates are SHA256-verified and never silent. See [SECURITY.md](SECURITY.md).
+
+## Roadmap
+Character final pass (paused), rigged animation, drag-drop model files, signed exe, per-mode model auto-load.
+
+## Contributing
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). License: see [LICENSE](LICENSE); third-party attribution in [NOTICE](NOTICE).
+
+---
 ## v5.0.0 — OpenUltron feature base, clean-room
 
 Feature ideas from OpenUltron's public README + `ultron-v1.1.0` release

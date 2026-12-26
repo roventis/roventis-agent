@@ -1,5 +1,43 @@
 # Roventis Agent — Progress
 
+## v6.0.0 Easy model selection + auto-update + professional repo (2026-12-26)
+New src/models.rs: GGUF scan (Downloads/Documents/LM Studio/app/
+removable drives incl pendrive, depth-3 bounded), quant/params parse,
+fit badge 16GB+RTX3050 (fits/tight/too-big), context estimate, search/
+sort/filter, favourites/recent, download catalog (Qwen3-8B abliterated
+5.49GB default, 4B 2.5GB, 1.7B 1.28GB, 14B 9GB, license shown, explicit
+click via setup resumable flow), load presets precise/balanced/creative
++ GPU layers/context/threads runner args (setup::Runner::start_with),
+profiles save/switch, unload/free RAM, context meter, prompt templates,
+branching helper, per-mode model map, settings+profiles export (secret
+stripped)/import validation, perf overlay helper. UI: red Models button
++ picker modal (screenshot v6-models.png, 3 seeded models, badges
+verified), palette +5, instant models/templates/export settings.
+Auto-update obvious (public repo): default ON toggleable, startup check,
+banner version+changelog (v6-update-banner.png), one-click download
+progress, SHA256 refuse-unverifiable, apply-on-restart, backup+Rollback
+button, manual check, last-checked persisted. Verified public via gh:
+PUBLIC, latest v5.0.0 assets exe/zip/sha256 (unauth API rate-limited
+from VM IP, labelled). Repo professional: README hero/badges/table/
+install/FAQ links, docs/{MODELS,AUTO-UPDATE,FAQ}.md, CHANGELOG,
+CODE_OF_CONDUCT, SECURITY, issue/PR templates, CONTRIBUTING refresh,
+gh description/topics/homepage. LICENSE exists: proprietary/all-rights-
+reserved pending owner decision - kept unchanged, NOTICE Apache
+attribution kept. Tests: 99 lib passed/1 ignored locally (quota blocked
+full bin link once; CI runs all), fmt+clippy -D warnings clean.
+Skills applied: optimization-gguf (quant/fit), inference-serving-
+llama-cpp (runner args ngl/ctx/threads), local-llm-expert +
+huggingface-local-models + localaipicks (catalog/sizes), streaming-
+llm-responses (existing SSE + context meter), agency-desktop-app-
+engineer + ui-design-system/dark-mode/design-hierarchy (picker in v4
+system), rust/rust-review, github-release-assistant/management,
+security-threat-model (export secret strip, update verify).
+Deferred labelled: drag-drop file add (path add shipped), catalog
+download reuses setup flow for default model (other catalog entries
+show size/license then setup), per-mode auto-load on mode switch
+(map stored, manual select), tok/s after test prompt (test connection
+shipped), signed exe. Windows launch NOT TESTED.
+
 ## v5.0.0 OpenUltron feature base, clean-room (2026-12-26)
 Feature ideas from OpenUltron README + ultron-v1.1.0 release notes only
 (Apache-2.0, codeWithNitish01, OpenJarvis upstream credit in NOTICE);

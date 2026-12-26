@@ -559,6 +559,14 @@ pub fn rollback(current_exe: &Path) -> Result<(), String> {
     Ok(())
 }
 
+pub fn update_banner(version: &str, changelog: &str) -> String {
+    let first = changelog
+        .lines()
+        .find(|l| !l.trim().is_empty())
+        .unwrap_or("");
+    format!("Update {version} available - {first}")
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
