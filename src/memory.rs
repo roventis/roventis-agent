@@ -27,6 +27,21 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const FILE_NAME: &str = "memory.md";
+
+/// One process-wide lock for memory.md: readers (`open`/`reload`/recall)
+/// and writers (`save`/remember-append) take the SAME lock, so a read can
+/// never observe a half-replaced file and two writes cannot interleave.
+/// (v1.1.0-notes fix: reader/writer lock split caused torn reads.)
+static MEMORY_FILE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+/// Run `f` holding the memory.md lock. Do not nest: the lock is not
+/// re-entrant, and no code path here calls back into it while holding it.
+pub fn with_memory_lock<T>(f: impl FnOnce() -> T) -> T {
+    let _guard = MEMORY_FILE_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    f()
+}
 const MAX_FACT_CHARS: usize = 500;
 const HEADER: &str = "# Roventis Agent Memory\n\
 \n\
@@ -114,17 +129,19 @@ impl MemoryStore {
         let dir = dir.as_ref().to_path_buf();
         fs::create_dir_all(&dir)?;
         let path = dir.join(FILE_NAME);
-        let lines = if path.exists() {
-            let content = fs::read_to_string(&path)?;
-            if content.trim().is_empty() {
-                parse(HEADER)
+        let lines = with_memory_lock(|| -> MemoryResult<Vec<DocLine>> {
+            if path.exists() {
+                let content = crate::v5::read_to_string_retry(&path)?;
+                Ok(if content.trim().is_empty() {
+                    parse(HEADER)
+                } else {
+                    parse(&content)
+                })
             } else {
-                parse(&content)
+                crate::v5::write_atomic_retry(&path, HEADER.as_bytes())?;
+                Ok(parse(HEADER))
             }
-        } else {
-            fs::write(&path, HEADER)?;
-            parse(HEADER)
-        };
+        })?;
         Ok(Self {
             dir,
             lines,
@@ -151,7 +168,7 @@ impl MemoryStore {
     /// Re-read `memory.md` from disk, picking up external edits.
     /// Clears the undo stack.
     pub fn reload(&mut self) -> MemoryResult<()> {
-        let content = fs::read_to_string(self.path())?;
+        let content = with_memory_lock(|| crate::v5::read_to_string_retry(&self.path()))?;
         self.lines = if content.trim().is_empty() {
             parse(HEADER)
         } else {
@@ -372,10 +389,11 @@ impl MemoryStore {
     }
 
     fn save(&self) -> MemoryResult<()> {
-        let path = self.path();
-        let tmp = self.dir.join(format!("{FILE_NAME}.tmp"));
-        fs::write(&tmp, render(&self.lines))?;
-        fs::rename(&tmp, &path)?;
+        // Same lock as readers; unique-temp + retry rename is Windows-safe
+        // (rename-over-open-file sharing violations are retried, not lost).
+        with_memory_lock(|| {
+            crate::v5::write_atomic_retry(&self.path(), render(&self.lines).as_bytes())
+        })?;
         Ok(())
     }
 }

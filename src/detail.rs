@@ -1335,6 +1335,64 @@ pub fn palette_commands() -> Vec<PaletteCmd> {
             "Look for a newer release",
             "check_updates",
         ),
+        // v5 feature base
+        cmd("Orb demo tour", "Cycle every neural-orb state", "orb_demo"),
+        cmd("News headlines", "Free RSS, no API key", "news"),
+        cmd("PC status", "CPU/RAM/disk/GPU/uptime detail", "pc_status"),
+        cmd(
+            "Startup apps",
+            "Registry Run keys, read-only",
+            "startup_apps",
+        ),
+        cmd(
+            "Temp files size",
+            "How much temp junk is sitting there",
+            "temp_size",
+        ),
+        cmd(
+            "Clear temp files",
+            "Asks approval; locked files skipped",
+            "clear_temp",
+        ),
+        cmd(
+            "Explain my screen",
+            "Screenshot + local vision only",
+            "screen_explain",
+        ),
+        cmd("List routines", "When I say X, do Y", "list_routines"),
+        cmd(
+            "Timer 5 minutes",
+            "Quick timer (or type your own)",
+            "timer_5",
+        ),
+        cmd(
+            "Effort: easy",
+            "Short answers, 512 max tokens",
+            "effort:easy",
+        ),
+        cmd(
+            "Effort: normal",
+            "Balanced, 1536 max tokens",
+            "effort:normal",
+        ),
+        cmd(
+            "Effort: hard",
+            "Deep thinking, 4096 max tokens",
+            "effort:hard",
+        ),
+        cmd("Language: English", "Reply in English", "language:en"),
+        cmd("Language: Hindi", "Reply in Hindi", "language:hi"),
+        cmd("Language: Portuguese", "Reply in Portuguese", "language:pt"),
+        cmd(
+            "HUD: classic orb",
+            "Neural orb sidebar (restart panel)",
+            "hud:classic",
+        ),
+        cmd(
+            "HUD: character",
+            "Vex character sidebar (restart panel)",
+            "hud:character",
+        ),
     ]
 }
 

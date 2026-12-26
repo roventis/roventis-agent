@@ -1,5 +1,39 @@
 # Roventis Agent — Progress
 
+## v5.0.0 OpenUltron feature base, clean-room (2026-12-26)
+Feature ideas from OpenUltron README + ultron-v1.1.0 release notes only
+(Apache-2.0, codeWithNitish01, OpenJarvis upstream credit in NOTICE);
+no OpenUltron code/binaries run, built, imported or copied. Character
+paused/untouched (zero diff in character/), design v4 slate+red kept.
+New src/v5.rs (1301 lines): neural orb HUD 10 states (idle/wake/
+listening/thinking-easy/normal/hard/tool/speaking/done/error, eased,
+reduced-motion, orb demo tour, classic/character HUD toggle), thinking
+effort easy/normal/hard (prompt + max_tokens 512/1536/4096) + in-chat
+status timeline frames, routines.json "when I say X, do Y" (approval
+every run, list/delete), PC care (status detail, startup registry Run
+keys read-only, temp size/clear-with-approval, close app with approval,
+app usage labelled unavailable), news RSS free no-key (BBC/Google News),
+timers/alarms (duration + clock), reply language EN/Hindi/Portuguese,
+screen explain local-vision-only labelled unavailable otherwise.
+Hardening: per-tool timeout enforcement (cut off + reported, kill-on-
+drop), memory.md single reader/writer lock + Windows-safe retry rename
+(config/reminders/routines same atomic write). Wired: instant commands,
+11 new tools (39 total), palette 39 commands (+17), Settings/Dashboard.
+Tests: 103 passed, 1 ignored (93 lib + 10 integration; new: routines,
+effort/orb, news parse, timer parse, pc-care guards, screen gating,
+timeout enforcement, instant parse). fmt + clippy -D warnings clean
+(Linux). Screenshots screenshots/v5-main.png + v5-orb-{listening,
+thinking-hard,tool,speaking,error}.png via Xvfb (libxkbcommon-x11
+installed). Excluded labelled in README gap table: Android, QR/Tailscale
+phone link, Telegram, Gmail/Calendar, Voice ID, webcam cloud vision,
+cloud key router/Ollama, humanoid look. Skills: ui-design-system,
+agency-desktop-app-engineer, dark-mode, design-hierarchy,
+interface-design, micro-interaction, native-feel-cross-platform-desktop,
+routines, daily-news-report, rust/rust-review,
+github-release-assistant/management. Windows launch NOT TESTED.
+Disk quota: cleared cargo registry cache + 2 stale target/ caches
+(freellm-setup, rea-video-rs; both regenerable) to link locally.
+
 ## v4.0.0 professional design overhaul (2026-12-23)
 Owner: character later, software design first. Design System v4
 (design/DESIGN-v4.md + tokens.json): slate surfaces, single red

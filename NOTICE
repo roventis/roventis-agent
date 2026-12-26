@@ -1,10 +1,16 @@
 Roventis Agent — attribution
 
-OpenUltron (https://github.com/codeWithNitish01/OpenUltron, Apache-2.0):
-feature ideas (voice control, Pilot/master control, instant commands, orb/HUD,
-reminders, morning brief) were reimplemented clean-room in Rust for this app.
-No OpenUltron source code or text was copied, and OpenUltron was not run.
-Its stack (Ollama, cloud API keys, Tauri/WebView) was deliberately not used.
+OpenUltron (https://github.com/codeWithNitish01/OpenUltron, Apache-2.0,
+by codeWithNitish01; itself built on the OpenJarvis upstream, credited here
+as in OpenUltron's own attribution):
+feature ideas (voice control, Pilot/master control, instant commands,
+neural-orb HUD, thinking-effort selector, routines, PC care, news/timers,
+screen explain, reminders, morning brief) were reimplemented clean-room in
+Rust for this app, from OpenUltron's public README and ultron-v1.1.0
+release notes only (plain-text inspection). No OpenUltron source code,
+binaries or text were copied, run, built or imported. Its stack (Ollama,
+cloud API keys / key router, Tauri/WebView, Android companion, Telegram)
+was deliberately not used.
 
 Open Interpreter / Aider / OpenHands / CrewAI: mode concepts only
 (Computer / Coding / Browser / Multi-Agent). No code copied.

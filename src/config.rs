@@ -58,6 +58,12 @@ pub struct Config {
     pub start_with_windows: bool,
     pub minimize_to_tray: bool,
     pub browser_port: u16,
+    /// v5: thinking effort easy|normal|hard
+    pub effort: String,
+    /// v5: reply language en|hi|pt
+    pub language: String,
+    /// v5: sidebar HUD classic (neural orb) | character (Vex panel, untouched)
+    pub hud_mode: String,
 }
 
 impl Default for Config {
@@ -97,6 +103,9 @@ impl Default for Config {
             start_with_windows: false,
             minimize_to_tray: false,
             browser_port: 9222,
+            effort: "normal".into(),
+            language: "en".into(),
+            hud_mode: "classic".into(),
         }
     }
 }
@@ -132,6 +141,15 @@ impl Config {
         {
             e.push("API key would be sent over plain HTTP to a non-local endpoint. Use https or clear the key.".into());
         }
+        if crate::v5::Effort::parse(&self.effort).is_none() {
+            e.push("effort must be easy, normal or hard".into());
+        }
+        if crate::v5::Language::parse(&self.language).is_none() {
+            e.push("language must be en, hi or pt".into());
+        }
+        if !matches!(self.hud_mode.as_str(), "classic" | "character") {
+            e.push("hud_mode must be classic or character".into());
+        }
         if !(1..=50).contains(&self.max_steps) {
             e.push("max_steps 1..50".into());
         }
@@ -146,8 +164,6 @@ impl Config {
     }
     pub fn save(&self) -> std::io::Result<()> {
         let p = app_data_dir().join("config.json");
-        let tmp = p.with_extension("tmp");
-        std::fs::write(&tmp, serde_json::to_string_pretty(self).unwrap())?;
-        std::fs::rename(tmp, p)
+        crate::v5::write_atomic_retry(&p, serde_json::to_string_pretty(self).unwrap().as_bytes())
     }
 }

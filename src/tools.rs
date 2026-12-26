@@ -190,6 +190,72 @@ pub const TOOL_DEFS: &[ToolDef] = &[
         desc: "Browser back/forward/reload/tabs.",
         params: r#"{"action":{"type":"string","enum":["back","forward","reload","tabs"]}}"#,
     },
+    ToolDef {
+        name: "news",
+        approval: false,
+        desc: "Top news headlines, free RSS no API key. Optional topic.",
+        params: r#"{"topic":{"type":"string"}}"#,
+    },
+    ToolDef {
+        name: "pc_status",
+        approval: false,
+        desc: "PC status detail: CPU/RAM/disk/GPU/uptime/OS/cores. App usage labelled unavailable.",
+        params: "{}",
+    },
+    ToolDef {
+        name: "startup_apps",
+        approval: false,
+        desc: "List startup apps (Windows registry Run keys, read-only).",
+        params: "{}",
+    },
+    ToolDef {
+        name: "temp_size",
+        approval: false,
+        desc: "Temp folder size and file count.",
+        params: "{}",
+    },
+    ToolDef {
+        name: "clear_temp",
+        approval: true,
+        desc: "Delete temp folder contents (locked files skipped). Always asks approval.",
+        params: "{}",
+    },
+    ToolDef {
+        name: "close_app",
+        approval: true,
+        desc: "Close an app by process name, graceful. Always asks approval.",
+        params: r#"{"name":{"type":"string"}}"#,
+    },
+    ToolDef {
+        name: "screen_explain",
+        approval: true,
+        desc: "Screenshot + explain via LOCAL vision endpoint only; labelled unavailable otherwise, never cloud.",
+        params: r#"{"prompt":{"type":"string"}}"#,
+    },
+    ToolDef {
+        name: "set_timer",
+        approval: false,
+        desc: "Set a timer/alarm in N seconds with a label.",
+        params: r#"{"seconds":{"type":"integer"},"label":{"type":"string"}}"#,
+    },
+    ToolDef {
+        name: "list_routines",
+        approval: false,
+        desc: "List routines (when I say X, do Y).",
+        params: "{}",
+    },
+    ToolDef {
+        name: "add_routine",
+        approval: true,
+        desc: "Add routine: trigger phrase -> action.",
+        params: r#"{"trigger":{"type":"string"},"action":{"type":"string"}}"#,
+    },
+    ToolDef {
+        name: "delete_routine",
+        approval: true,
+        desc: "Delete a routine by trigger phrase. Always asks approval.",
+        params: r#"{"trigger":{"type":"string"}}"#,
+    },
 ];
 
 pub fn tool_def(name: &str) -> Option<&'static ToolDef> {
@@ -228,6 +294,23 @@ pub fn describe_call(name: &str, args: &Value) -> String {
         ),
         "open_target" => format!("Open: {}", args["target"].as_str().unwrap_or("")),
         "pilot_click" => format!("Pilot click: {}", args["name"].as_str().unwrap_or("")),
+        "close_app" => format!(
+            "Close app (graceful, no force): {}",
+            args["name"].as_str().unwrap_or("")
+        ),
+        "clear_temp" => "Clear temp folder contents (locked/in-use files are skipped)".to_string(),
+        "add_routine" => format!(
+            "Add routine: when you say \"{}\", do: {}",
+            args["trigger"].as_str().unwrap_or(""),
+            args["action"].as_str().unwrap_or("")
+        ),
+        "delete_routine" => format!(
+            "Delete routine: \"{}\"",
+            args["trigger"].as_str().unwrap_or("")
+        ),
+        "screen_explain" => {
+            "Screenshot + explain via local vision endpoint (never cloud)".to_string()
+        }
         "pilot_type" => format!(
             "Pilot type into {}:\n{}",
             args["name"].as_str().unwrap_or(""),
@@ -246,6 +329,9 @@ pub fn describe_call(name: &str, args: &Value) -> String {
 
 /// Sensitive actions always need approval even if auto-approve is on.
 pub fn is_sensitive(name: &str, args: &Value) -> bool {
+    if matches!(name, "clear_temp" | "close_app" | "delete_routine") {
+        return true;
+    }
     let hay = format!("{name} {}", serde_json::to_string(args).unwrap_or_default()).to_lowercase();
     if name.starts_with("pilot") {
         return [
@@ -385,12 +471,35 @@ pub fn audit_log(entry: &str) {
 
 pub struct ToolRunner {
     pub root: PathBuf,
+    pub cfg: Option<crate::config::Config>,
 }
+
+/// Per-tool wall-clock budget. Enforced in `run`: a tool that overruns is
+/// cut off and reported as timed out instead of hanging the agent loop.
+/// (v1.1.0-notes fix: tool timeouts were advisory only.)
+pub fn tool_timeout_secs(name: &str, args: &Value) -> u64 {
+    match name {
+        // shell carries its own timeout arg; outer budget is that + grace
+        "shell" => args["timeout"].as_u64().unwrap_or(120).clamp(1, 900) + 10,
+        "web_fetch" | "web_search" | "news" | "weather" => 30,
+        n if n.starts_with("browser") => 60,
+        n if n.starts_with("pilot") => 30,
+        "clear_temp" | "temp_size" => 120,
+        "screen_explain" | "screenshot" => 90,
+        _ => 30,
+    }
+}
+
 impl ToolRunner {
     pub fn new(root: &str) -> Self {
         let root = PathBuf::from(root);
         let root = std::fs::canonicalize(&root).unwrap_or(root);
-        Self { root }
+        Self { root, cfg: None }
+    }
+    pub fn with_config(cfg: &crate::config::Config) -> Self {
+        let mut r = Self::new(&cfg.workspace_root);
+        r.cfg = Some(cfg.clone());
+        r
     }
     pub fn resolve(&self, path: &str) -> Result<PathBuf, String> {
         let p = Path::new(path);
@@ -456,9 +565,30 @@ impl ToolRunner {
                 .collect::<String>()
         };
         audit_log(&format!("tool={name} args={logged}"));
-        match self.dispatch(name, args).await {
-            Ok(r) => r,
-            Err(e) => ToolResult::err(e),
+        let budget = std::time::Duration::from_secs(tool_timeout_secs(name, args));
+        self.run_with_timeout(name, args, budget).await
+    }
+
+    /// Dispatch under a hard deadline. On expiry the dispatch future is
+    /// dropped (child processes are kill-on-drop) and a timeout error is
+    /// returned to the model instead of hanging.
+    pub async fn run_with_timeout(
+        &self,
+        name: &str,
+        args: &Value,
+        budget: std::time::Duration,
+    ) -> ToolResult {
+        match tokio::time::timeout(budget, self.dispatch(name, args)).await {
+            Ok(Ok(r)) => r,
+            Ok(Err(e)) => ToolResult::err(e),
+            Err(_) => {
+                audit_log(&format!("tool={name} TIMEOUT after {}s", budget.as_secs()));
+                ToolResult::err(format!(
+                    "Tool '{name}' timed out after {}s (enforced) and was cut off. \
+                     Do not retry the same call unchanged; simplify or ask the user.",
+                    budget.as_secs()
+                ))
+            }
         }
     }
 
@@ -481,6 +611,7 @@ impl ToolRunner {
                     c.args(["-lc", &cmd]);
                     c
                 };
+                c.kill_on_drop(true);
                 let out = tokio::time::timeout(
                     std::time::Duration::from_secs(timeout),
                     c.current_dir(&self.root).output(),
@@ -621,6 +752,7 @@ impl ToolRunner {
                     &["status", "--short", "--branch"]
                 };
                 let out = tokio::process::Command::new("git")
+                    .kill_on_drop(true)
                     .arg("-C")
                     .arg(&self.root)
                     .args(args)
@@ -746,6 +878,78 @@ impl ToolRunner {
                 ToolResult::ok(format!("Saved {}", p.display()))
             }
 
+            "news" => ToolResult::ok(crate::v5::fetch_news(a["topic"].as_str()).await?),
+            "pc_status" => ToolResult::ok(crate::v5::system_status_detail(&self.root)),
+            "startup_apps" => ToolResult::ok(crate::v5::startup_apps()?),
+            "temp_size" => ToolResult::ok(crate::v5::temp_size_report()),
+            "clear_temp" => ToolResult::ok(crate::v5::clear_temp()?),
+            "close_app" => ToolResult::ok(crate::v5::close_app(&s("name")?)?),
+            "screen_explain" => {
+                let p = self.root.join("screenshot.png");
+                crate::pilot::screenshot(&p)?;
+                match &self.cfg {
+                    None => ToolResult::ok(format!(
+                        "Screen explain unavailable: no model config in this context. Screenshot saved: {}",
+                        p.display()
+                    )),
+                    Some(cfg) => match crate::v5::screen_explain_blocker(cfg) {
+                        Some(why) => {
+                            ToolResult::ok(format!("{why} ({})", p.display()))
+                        }
+                        None => {
+                            let bytes = std::fs::read(&p).map_err(|e| e.to_string())?;
+                            let prompt = a["prompt"].as_str().unwrap_or(
+                                "Describe what is on this screen, briefly and accurately.",
+                            );
+                            match crate::llm::LlmClient::new(cfg)
+                                .chat_vision(prompt, &crate::llm::base64_encode(&bytes))
+                                .await
+                            {
+                                Ok(text) if !text.trim().is_empty() => {
+                                    ToolResult::ok(text)
+                                }
+                                Ok(_) => ToolResult::ok(format!(
+                                    "Screen explain unavailable: local vision endpoint returned nothing (model may not support images). Screenshot saved: {}",
+                                    p.display()
+                                )),
+                                Err(e) => ToolResult::ok(format!(
+                                    "Screen explain unavailable: local vision endpoint failed (model may not support images): {e}. Screenshot saved: {}",
+                                    p.display()
+                                )),
+                            }
+                        }
+                    },
+                }
+            }
+            "set_timer" => {
+                let secs = a["seconds"]
+                    .as_u64()
+                    .filter(|n| *n > 0 && *n <= 7 * 24 * 3600)
+                    .ok_or("Missing/invalid 'seconds' (1..604800)")?;
+                let label = a["label"].as_str().unwrap_or("Timer");
+                crate::extras::add_reminder_seconds(secs, &format!("{label} done"))?;
+                ToolResult::ok(format!(
+                    "Timer set: {label} in {}.",
+                    crate::v5::format_duration(secs)
+                ))
+            }
+            "list_routines" => {
+                ToolResult::ok(crate::v5::routines_summary(&crate::v5::load_routines()))
+            }
+            "add_routine" => {
+                let r = crate::v5::add_routine(&s("trigger")?, &s("action")?)?;
+                ToolResult::ok(format!(
+                    "Routine saved: say \"{}\" to run: {}",
+                    r.trigger, r.action
+                ))
+            }
+            "delete_routine" => {
+                if crate::v5::delete_routine(&s("trigger")?)? {
+                    ToolResult::ok("Routine deleted.")
+                } else {
+                    ToolResult::err("No routine with that trigger.")
+                }
+            }
             "browser_open" | "browser_snapshot" | "browser_click" | "browser_type"
             | "browser_scroll" | "browser_key" | "browser_nav" => {
                 ToolResult::ok(browser_tool(name, a).await?)
@@ -998,4 +1202,35 @@ async fn browser_tool(name: &str, a: &Value) -> Result<String, String> {
     };
     audit_log(&format!("browser {name} ok"));
     Ok(truncate(&out))
+}
+
+#[cfg(test)]
+mod timeout_tests {
+    use super::*;
+
+    #[test]
+    fn tool_timeout_budgets() {
+        assert_eq!(tool_timeout_secs("news", &json!({})), 30);
+        assert_eq!(tool_timeout_secs("clear_temp", &json!({})), 120);
+        assert_eq!(tool_timeout_secs("shell", &json!({"timeout": 5})), 15);
+        assert!(is_sensitive("clear_temp", &json!({})));
+        assert!(is_sensitive("close_app", &json!({"name": "notepad"})));
+        assert!(tool_def("screen_explain").unwrap().approval);
+        assert!(!tool_def("news").unwrap().approval);
+    }
+
+    #[cfg(not(windows))]
+    #[tokio::test]
+    async fn tool_timeout_enforced() {
+        let runner = ToolRunner::new(".");
+        let res = runner
+            .run_with_timeout(
+                "shell",
+                &json!({"command": "sleep 5"}),
+                std::time::Duration::from_millis(150),
+            )
+            .await;
+        assert!(!res.ok);
+        assert!(res.output.contains("timed out"), "{}", res.output);
+    }
 }

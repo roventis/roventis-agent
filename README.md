@@ -17,6 +17,97 @@ no account, no Electron.
 ![Vex Paint-textured front](screenshots/gen-textured-front.png)
 
 
+## v5.0.0 — OpenUltron feature base, clean-room
+
+Feature ideas from OpenUltron's public README + `ultron-v1.1.0` release
+notes (Apache-2.0, codeWithNitish01, built on OpenJarvis upstream — see
+[NOTICE](NOTICE)), reimplemented from scratch in Rust. **No OpenUltron
+code/binaries were run, built, imported or copied.** Character/Vex panel
+paused and untouched; design stays v4 slate + red.
+
+- **Neural orb HUD** — animated red dust-dot orb in the sidebar (classic
+  HUD, same 248x292 geometry as the character panel) + compact orb in the
+  status bar. 10 states: idle, wake, listening, thinking-easy/normal/hard,
+  tool, speaking, done, error — each with its own colour, spin speed and
+  radius, eased transitions, reduced-motion respected. `orb demo` tours
+  every state. Settings → HUD: **classic** (orb) / **character** (Vex
+  panel, unchanged; panel applies on restart).
+- **Thinking effort** — easy / normal / hard pills in the sidebar,
+  Settings, palette, or say `effort hard`. Changes the system prompt
+  depth **and** the `max_tokens` cap sent to the local endpoint
+  (512 / 1536 / 4096). In-chat **status timeline** frames show
+  thinking (effort, token cap, language), tool-use and tool-result rows.
+- **Routines** — say `when I say movie time, do open youtube`, then say
+  `movie time`. Stored in `%APPDATA%\RoventisAgent\routines.json`;
+  instant actions execute directly, anything else runs as an agent turn.
+  **Approval card first, every time.** `list routines`,
+  `delete routine movie time`, Settings list, dashboard + tools
+  (`list_routines` / `add_routine` / `delete_routine`).
+- **PC care** — `pc status` (CPU/RAM/disk/GPU/uptime/OS/cores, live),
+  `startup apps` (Windows registry Run keys, read-only), `temp files`
+  (size + count), `clear temp files` (**approval**, locked files skipped,
+  shallow/home paths refused), `close notepad` (**approval**, graceful,
+  protected system processes refused). App usage is labelled
+  **unavailable** — no real per-app source, never faked.
+- **News, timers, language** — `news` / `news about gold`: free public
+  RSS (BBC world / Google News search), **no API key**. `timer 5 minutes`,
+  `timer 1 hour 30 minutes for tea`, `alarm 7:30 am` (fires while the app
+  is open, 5s poll). Reply language English / Hindi / Portuguese
+  (Settings, palette, `reply in hindi`) — injected as a reply instruction.
+- **Screen explain** — `explain my screen` / Screen button / tool:
+  screenshot, then the **local** vision endpoint only if vision is enabled
+  and the endpoint is localhost. Otherwise labelled **unavailable** with
+  the screenshot saved. Screenshots are never sent to the cloud.
+- **Hardening (from v1.1.0 notes)** — tool timeouts are now **enforced**
+  (per-tool budgets, dispatch cut off, child processes kill-on-drop,
+  timeout reported to the model); memory.md readers and writers share
+  **one lock**, with unique-temp + retry rename so Windows sharing
+  violations retry instead of losing writes (config/reminders/routines
+  use the same atomic write).
+- Wired into instant commands, agent tools (Computer/Multi-Agent),
+  command palette (+17 commands) and Settings. Screenshots:
+  `screenshots/v5-main.png`, `screenshots/v5-orb-*.png` (Linux Xvfb;
+  QA hooks `ROVENTIS_HUD=classic|character`, `ROVENTIS_ORB=<state>`).
+- Skills applied: ui-design-system, agency-desktop-app-engineer,
+  dark-mode, design-hierarchy, interface-design, micro-interaction,
+  native-feel-cross-platform-desktop, routines, daily-news-report,
+  rust/rust-review, github-release-assistant/management.
+- NOT verified: Windows launch/WebView2/pet/hotkey/tray/voice/Pilot,
+  registry/startup + taskkill + temp clear on real Windows, real
+  Qwen/vision model, RSS reachability from the user's network.
+
+### OpenUltron gap table
+
+| Feature (README / v1.1.0 notes) | Status |
+|---|---|
+| Voice / wake word / TTS | Done (pre-v5, evil voice) |
+| Pilot master control, Esc-Esc | Done (pre-v5) |
+| Browser control (CDP) | Done (pre-v5) |
+| Memory, reminders, scheduled, morning brief | Done (pre-v5) |
+| Instant commands, weather, clipboard, web search/fetch, screenshot | Done (pre-v5) |
+| Neural orb HUD + states + demo | **Done v5** |
+| Thinking effort easy/normal/hard + status frames | **Done v5** |
+| Routines (when I say X, do Y) | **Done v5** |
+| PC care: status / startup / temp / close app | **Done v5** (app usage labelled unavailable) |
+| News headlines (free, no key) | **Done v5** (RSS) |
+| Timers / alarms | **Done v5** |
+| Reply language EN/Hindi/Portuguese | **Done v5** |
+| Screen explain (local vision) | **Done v5** (labelled unavailable otherwise) |
+| Tool timeout enforcement, memory file lock | **Done v5** |
+| Dashboard / palette / diagnostics / doc search / model switcher / skills / pet / tray / hotkey / auto-update / approvals / sandbox | Done (pre-v5) |
+| Android companion app | Excluded — desktop-only app |
+| PC-phone QR / Tailscale link | Excluded — no remote link surface |
+| Telegram bot | Excluded — credentials + remote control surface |
+| Gmail / Calendar | Excluded — needs account credentials |
+| Voice ID (biometric speaker ID) | Excluded — biometric, not built |
+| Webcam cloud vision | Excluded — no cloud vision, ever |
+| Cloud key router / Ollama | Excluded — local endpoint only (owner rule) |
+| Humanoid character look | Excluded for now — character paused/untouched |
+
+![v5 main — neural orb HUD](screenshots/v5-main.png)
+
+![v5 orb thinking-hard](screenshots/v5-orb-thinking-hard.png)
+
 ## v4.0.0 — full professional design overhaul
 
 Character work paused by owner decision; Vex panel/pet unchanged

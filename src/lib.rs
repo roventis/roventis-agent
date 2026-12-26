@@ -19,4 +19,5 @@ pub mod storage;
 pub mod summon;
 pub mod tools;
 pub mod update;
+pub mod v5;
 pub mod voice;

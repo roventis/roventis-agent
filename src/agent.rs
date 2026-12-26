@@ -19,7 +19,7 @@ pub const MODES: &[Mode] = &[
     Mode { key: "computer", label: "Computer", hint: "Tools on this PC. Shell/writes ask approval first.",
            tools: &["shell","read_file","write_file","patch_file","list_files","search_files","git",
                     "web_fetch","web_search","open_target","clipboard_read","clipboard_write",
-                    "remember","recall","set_reminder","weather","screenshot"],
+                    "remember","recall","set_reminder","weather","screenshot","news","pc_status","startup_apps","temp_size","clear_temp","close_app","screen_explain","set_timer","list_routines","add_routine","delete_routine"],
            prompt: "You are Roventis Agent in Computer mode (Open Interpreter-like). Plan briefly, one tool at a time, verify results. If approval is denied, stop that path and say so." },
     Mode { key: "coding", label: "Coding", hint: "Repo edits + run tests. Writes ask approval first.",
            tools: &["read_file","write_file","patch_file","list_files","search_files","git","shell"],
@@ -33,7 +33,7 @@ pub const MODES: &[Mode] = &[
     Mode { key: "multi", label: "Multi-Agent", hint: "Planner → Coder → Reviewer, visible transcript.",
            tools: &["shell","read_file","write_file","patch_file","list_files","search_files","git",
                     "web_fetch","web_search","open_target","clipboard_read","clipboard_write",
-                    "remember","recall","set_reminder","weather"],
+                    "remember","recall","set_reminder","weather","news","pc_status","set_timer","list_routines"],
            prompt: "Multi-agent pipeline: Planner → Coder → Reviewer." },
 ];
 pub fn mode(key: &str) -> &'static Mode {
@@ -43,9 +43,17 @@ pub fn mode(key: &str) -> &'static Mode {
 #[derive(Clone, Debug)]
 pub enum Event {
     Token(String),
-    ToolCall { name: String, description: String },
-    ToolResult { name: String, output: String },
+    ToolCall {
+        name: String,
+        description: String,
+    },
+    ToolResult {
+        name: String,
+        output: String,
+    },
     Denied(String),
+    /// In-chat status timeline frame (thinking / tool-use), already formatted.
+    Status(String),
     Info(String),
     Error(String),
     AgentLabel(String),
@@ -72,6 +80,10 @@ impl Agent {
         let intensity = crate::personality::Intensity::parse(&self.cfg.intensity)
             .unwrap_or(crate::personality::Intensity::Evil);
         s.push_str(&crate::personality::personality_prompt(intensity));
+        s.push('\n');
+        s.push_str(crate::v5::Effort::from_config(&self.cfg.effort).prompt_instruction());
+        s.push('\n');
+        s.push_str(crate::v5::Language::from_config(&self.cfg.language).reply_instruction());
         s.push('\n');
         if self.cfg.memory_enabled {
             if let Ok(store) = crate::memory::MemoryStore::open(crate::config::app_data_dir()) {
@@ -112,13 +124,23 @@ impl Agent {
         extra: &str,
     ) -> Result<String, String> {
         let m = mode(mode_key);
-        let runner = ToolRunner::new(&self.cfg.workspace_root);
+        let runner = ToolRunner::with_config(&self.cfg);
         let mut messages: Vec<Value> =
             vec![json!({"role":"system","content":self.system(m, extra)})];
         for (role, content) in history {
             messages.push(json!({"role": role, "content": content}));
         }
         let schemas = tools::tool_schemas(m.tools);
+        let effort = crate::v5::Effort::from_config(&self.cfg.effort);
+        (self.on_event)(Event::Status(crate::v5::status_frame(
+            "thinking",
+            &format!(
+                "{} · max {} tokens · {}",
+                effort.key(),
+                effort.max_tokens(),
+                crate::v5::Language::from_config(&self.cfg.language).label()
+            ),
+        )));
         let mut final_text = String::new();
         for _step in 0..self.cfg.max_steps.max(1) {
             if self.cancel.load(Ordering::Relaxed) {
@@ -136,6 +158,7 @@ impl Agent {
                         Some(&schemas)
                     },
                     self.cfg.temperature,
+                    Some(effort.max_tokens()),
                     &self.cancel,
                     move |t| on_event(Event::Token(t.to_string())),
                 )
@@ -165,6 +188,7 @@ impl Agent {
             }
             for (name, args) in calls.into_iter().take(1) {
                 let desc = tools::describe_call(&name, &args);
+                (self.on_event)(Event::Status(crate::v5::status_frame("tool", &name)));
                 (self.on_event)(Event::ToolCall {
                     name: name.clone(),
                     description: desc.clone(),
@@ -178,6 +202,10 @@ impl Agent {
                     continue;
                 }
                 let res = runner.run(&name, &args).await;
+                (self.on_event)(Event::Status(crate::v5::status_frame(
+                    if res.ok { "tool-result" } else { "error" },
+                    &format!("{name} {}", if res.ok { "ok" } else { "failed" }),
+                )));
                 (self.on_event)(Event::ToolResult {
                     name: name.clone(),
                     output: res.to_model(),

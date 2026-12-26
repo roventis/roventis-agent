@@ -6,21 +6,26 @@ fn memory_path() -> std::path::PathBuf {
 }
 pub fn remember(note: &str) -> Result<(), String> {
     use std::io::Write;
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(memory_path())
-        .map_err(|e| e.to_string())?;
-    writeln!(
-        f,
-        "- [{}] {}",
-        chrono::Local::now().format("%Y-%m-%d"),
-        note
-    )
-    .map_err(|e| e.to_string())
+    // Same lock as MemoryStore readers/writers (one memory.md, one lock).
+    crate::memory::with_memory_lock(|| {
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(memory_path())
+            .map_err(|e| e.to_string())?;
+        writeln!(
+            f,
+            "- [{}] {}",
+            chrono::Local::now().format("%Y-%m-%d"),
+            note
+        )
+        .map_err(|e| e.to_string())
+    })
 }
 pub fn recall() -> String {
-    let text = std::fs::read_to_string(memory_path()).unwrap_or_default();
+    let text = crate::memory::with_memory_lock(|| {
+        crate::v5::read_to_string_retry(&memory_path()).unwrap_or_default()
+    });
     if text.trim().is_empty() {
         "No memory notes yet.".into()
     } else {
@@ -50,8 +55,11 @@ pub fn load_reminders() -> Vec<Reminder> {
         .unwrap_or_default()
 }
 fn save_reminders(r: &[Reminder]) -> Result<(), String> {
-    std::fs::write(reminders_path(), serde_json::to_string_pretty(r).unwrap())
-        .map_err(|e| e.to_string())
+    crate::v5::write_atomic_retry(
+        &reminders_path(),
+        serde_json::to_string_pretty(r).unwrap().as_bytes(),
+    )
+    .map_err(|e| e.to_string())
 }
 pub fn add_reminder(minutes: i64, text: &str) -> Result<(), String> {
     let mut r = load_reminders();
@@ -62,6 +70,17 @@ pub fn add_reminder(minutes: i64, text: &str) -> Result<(), String> {
     });
     save_reminders(&r)
 }
+/// Timer/alarm variant with second precision (same store, same due check).
+pub fn add_reminder_seconds(seconds: u64, text: &str) -> Result<(), String> {
+    let mut r = load_reminders();
+    r.push(Reminder {
+        due_unix: chrono::Local::now().timestamp() + seconds as i64,
+        text: text.to_string(),
+        fired: false,
+    });
+    save_reminders(&r)
+}
+
 /// Returns newly-due reminder texts and marks them fired.
 pub fn due_reminders() -> Vec<String> {
     let now = chrono::Local::now().timestamp();

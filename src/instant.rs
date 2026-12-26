@@ -20,6 +20,42 @@ pub enum Instant {
     MorningBrief,
     Reminder(i64, String),
     Remember(String),
+    // v5
+    News(Option<String>),
+    Timer(u64, String),
+    PcStatus,
+    StartupApps,
+    TempSize,
+    /// Approval-gated in the UI; `execute` refuses these without it.
+    ClearTemp,
+    CloseApp(String),
+    ScreenExplain,
+    OrbDemo,
+    SetEffort(String),
+    SetLanguage(String),
+    SetHud(String),
+    RoutineCreate(String, String),
+    RoutineList,
+    RoutineDelete(String),
+    AppUsage,
+}
+
+impl Instant {
+    /// Actions the UI must put through the approval card first.
+    pub fn needs_approval(&self) -> bool {
+        matches!(self, Instant::ClearTemp | Instant::CloseApp(_))
+    }
+    pub fn approval_text(&self) -> String {
+        match self {
+            Instant::ClearTemp => {
+                "Clear temp folder contents? Locked/in-use files are skipped.".into()
+            }
+            Instant::CloseApp(app) => {
+                format!("Close app '{app}' (graceful, no force)?")
+            }
+            _ => String::new(),
+        }
+    }
 }
 
 pub fn parse(text: &str) -> Option<Instant> {
@@ -44,6 +80,90 @@ pub fn parse(text: &str) -> Option<Instant> {
         "weather" | "what is the weather" | "how is the weather" => return Some(Instant::Weather),
         "morning brief" | "brief me" | "good morning" => return Some(Instant::MorningBrief),
         _ => {}
+    }
+    // ---- v5 instant commands ----
+    if let Some((trigger, action)) = crate::v5::parse_routine_create(t) {
+        return Some(Instant::RoutineCreate(trigger, action));
+    }
+    match t {
+        "news" | "headlines" | "top news" | "news headlines" | "latest news" => {
+            return Some(Instant::News(None))
+        }
+        "pc status" | "system status" | "pc care" | "how is my pc" => {
+            return Some(Instant::PcStatus)
+        }
+        "startup apps" | "startup programs" | "what starts with windows" => {
+            return Some(Instant::StartupApps)
+        }
+        "temp files" | "temp size" | "how big is temp" | "temporary files" => {
+            return Some(Instant::TempSize)
+        }
+        "clear temp" | "clear temp files" | "clean temp" | "delete temp files" => {
+            return Some(Instant::ClearTemp)
+        }
+        "app usage" | "screen time" | "which app do i use most" => return Some(Instant::AppUsage),
+        "explain screen"
+        | "explain my screen"
+        | "what is on my screen"
+        | "what's on my screen"
+        | "whats on my screen"
+        | "describe my screen" => return Some(Instant::ScreenExplain),
+        "orb demo" | "demo orb" | "orb tour" | "show orb states" => return Some(Instant::OrbDemo),
+        "classic mode" | "orb mode" | "classic hud" => {
+            return Some(Instant::SetHud("classic".into()))
+        }
+        "character mode" | "character hud" | "vex mode" => {
+            return Some(Instant::SetHud("character".into()))
+        }
+        "list routines" | "routines" | "show routines" | "my routines" => {
+            return Some(Instant::RoutineList)
+        }
+        _ => {}
+    }
+    if let Some(topic) = t
+        .strip_prefix("news about ")
+        .or_else(|| t.strip_prefix("headlines about "))
+    {
+        if !topic.trim().is_empty() {
+            return Some(Instant::News(Some(topic.trim().to_string())));
+        }
+    }
+    if let Some((secs, label)) = crate::v5::parse_timer(t) {
+        return Some(Instant::Timer(secs, label));
+    }
+    if let Some(app) = t.strip_prefix("close ") {
+        let app = app.trim().strip_suffix(" app").unwrap_or(app.trim());
+        if !app.is_empty() && app.len() < 64 {
+            return Some(Instant::CloseApp(app.to_string()));
+        }
+    }
+    for prefix in ["effort ", "thinking ", "set effort to ", "think "] {
+        if let Some(rest) = t.strip_prefix(prefix) {
+            if let Some(e) = crate::v5::Effort::parse(rest) {
+                return Some(Instant::SetEffort(e.key().into()));
+            }
+        }
+    }
+    for prefix in [
+        "language ",
+        "set language to ",
+        "reply in ",
+        "speak in ",
+        "answer in ",
+    ] {
+        if let Some(rest) = t.strip_prefix(prefix) {
+            if let Some(l) = crate::v5::Language::parse(rest) {
+                return Some(Instant::SetLanguage(l.code().into()));
+            }
+        }
+    }
+    if let Some(trigger) = t
+        .strip_prefix("delete routine ")
+        .or_else(|| t.strip_prefix("remove routine "))
+    {
+        if !trigger.trim().is_empty() {
+            return Some(Instant::RoutineDelete(trigger.trim().to_string()));
+        }
     }
     if let Some(rest) = t.strip_prefix("brightness ") {
         if let Ok(n) = rest.trim_end_matches('%').trim().parse::<u32>() {
@@ -235,5 +355,137 @@ pub async fn execute(cmd: &Instant, workspace: &str) -> Result<String, String> {
             crate::extras::remember(note)?;
             "Saved to memory.".into()
         }
+        Instant::News(topic) => crate::v5::fetch_news(topic.as_deref()).await?,
+        Instant::Timer(secs, label) => {
+            crate::extras::add_reminder_seconds(*secs, &format!("{label} done"))?;
+            format!(
+                "Timer set: {label} in {} (fires while the app is open).",
+                crate::v5::format_duration(*secs)
+            )
+        }
+        Instant::PcStatus => {
+            crate::v5::system_status_detail(std::path::Path::new(workspace))
+        }
+        Instant::StartupApps => crate::v5::startup_apps()?,
+        Instant::TempSize => crate::v5::temp_size_report(),
+        Instant::ClearTemp | Instant::CloseApp(_) => {
+            return Err(
+                "This action needs the approval card in the app UI first — not run.".into(),
+            )
+        }
+        Instant::ScreenExplain => {
+            return Err(
+                "Use the Screen button / say it in the app so the screenshot + local                  vision flow runs with the orb HUD."
+                    .into(),
+            )
+        }
+        Instant::OrbDemo => {
+            return Err("Orb demo runs in the app sidebar — say orb demo there.".into())
+        }
+        Instant::SetEffort(e) => {
+            let mut cfg = crate::config::Config::load();
+            cfg.effort = e.clone();
+            cfg.save().map_err(|x| x.to_string())?;
+            format!(
+                "Thinking effort: {e} (max {} tokens).",
+                crate::v5::Effort::from_config(e).max_tokens()
+            )
+        }
+        Instant::SetLanguage(code) => {
+            let mut cfg = crate::config::Config::load();
+            cfg.language = code.clone();
+            cfg.save().map_err(|x| x.to_string())?;
+            format!(
+                "Reply language: {}.",
+                crate::v5::Language::from_config(code).label()
+            )
+        }
+        Instant::SetHud(mode) => {
+            let mut cfg = crate::config::Config::load();
+            cfg.hud_mode = mode.clone();
+            cfg.save().map_err(|x| x.to_string())?;
+            format!("HUD mode: {mode} (sidebar panel applies on restart).")
+        }
+        Instant::RoutineCreate(trigger, action) => {
+            let r = crate::v5::add_routine(trigger, action)?;
+            format!(
+                "Routine saved: say \"{}\" and I will run: {} (asks approval first).",
+                r.trigger, r.action
+            )
+        }
+        Instant::RoutineList => crate::v5::routines_summary(&crate::v5::load_routines()),
+        Instant::RoutineDelete(trigger) => {
+            if crate::v5::delete_routine(trigger)? {
+                format!("Routine deleted: \"{trigger}\"")
+            } else {
+                format!("No routine named \"{trigger}\". Say \"list routines\".")
+            }
+        }
+        Instant::AppUsage => {
+            "App usage: unavailable (no real per-app usage source is wired; not faked)."
+                .into()
+        }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn v5_instant_parse() {
+        assert_eq!(parse("news"), Some(Instant::News(None)));
+        assert_eq!(
+            parse("news about gold"),
+            Some(Instant::News(Some("gold".into())))
+        );
+        assert_eq!(
+            parse("timer 5 minutes"),
+            Some(Instant::Timer(300, "Timer".into()))
+        );
+        assert_eq!(parse("pc status"), Some(Instant::PcStatus));
+        assert_eq!(parse("startup apps"), Some(Instant::StartupApps));
+        assert_eq!(parse("clear temp files"), Some(Instant::ClearTemp));
+        assert!(Instant::ClearTemp.needs_approval());
+        assert_eq!(
+            parse("close notepad"),
+            Some(Instant::CloseApp("notepad".into()))
+        );
+        assert_eq!(parse("explain my screen"), Some(Instant::ScreenExplain));
+        assert_eq!(parse("orb demo"), Some(Instant::OrbDemo));
+        assert_eq!(
+            parse("effort hard"),
+            Some(Instant::SetEffort("hard".into()))
+        );
+        assert_eq!(
+            parse("reply in hindi"),
+            Some(Instant::SetLanguage("hi".into()))
+        );
+        assert_eq!(
+            parse("language portuguese"),
+            Some(Instant::SetLanguage("pt".into()))
+        );
+        assert_eq!(
+            parse("classic mode"),
+            Some(Instant::SetHud("classic".into()))
+        );
+        assert_eq!(
+            parse("when i say movie time, do open youtube"),
+            Some(Instant::RoutineCreate(
+                "movie time".into(),
+                "open youtube".into()
+            ))
+        );
+        assert_eq!(parse("list routines"), Some(Instant::RoutineList));
+        assert_eq!(
+            parse("delete routine movie time"),
+            Some(Instant::RoutineDelete("movie time".into()))
+        );
+        // pre-v5 commands still parse
+        assert_eq!(
+            parse("open chrome"),
+            Some(Instant::OpenApp("chrome".into()))
+        );
+        assert_eq!(parse("what time is it"), Some(Instant::Time));
+    }
 }

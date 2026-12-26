@@ -102,6 +102,108 @@ component Badge inherits Rectangle {
                vertical-alignment: center; } }
 }
 
+// ===== v5 Neural Orb HUD (classic mode) =====
+// Animated dust-dot orb; state colours/speeds mirror src/v5.rs OrbState.
+// Character panel is untouched — this is the classic-HUD alternative.
+component NeuralOrb inherits Rectangle {
+    in property <string> state: "idle";
+    in property <bool> reduced: false;
+    in property <bool> show-label: false;
+    property <float> phase: 0;
+    property <color> core:
+        root.state == "listening" || root.state == "done" ? #3FB68B
+        : root.state == "thinking-easy" ? #A79DF5
+        : root.state == "thinking-normal" ? #7C6CF0
+        : root.state == "tool" ? #E8A33D
+        : root.state == "speaking" ? #F08A8E
+        : root.state == "error" ? #8E2B33
+        : root.state == "wake" ? #F2555A
+        : #E5484D;
+    property <float> speed:
+        root.state == "thinking-hard" ? 6.0
+        : root.state == "tool" ? 4.5
+        : root.state == "thinking-normal" ? 3.2
+        : root.state == "wake" ? 3.0
+        : root.state == "speaking" ? 2.4
+        : root.state == "listening" ? 1.8
+        : root.state == "thinking-easy" ? 1.6
+        : root.state == "done" ? 1.0
+        : root.state == "error" ? 0.4
+        : 0.6;
+    property <float> radius-f:
+        root.state == "thinking-hard" ? 0.88
+        : root.state == "wake" ? 0.86
+        : root.state == "tool" ? 0.80
+        : root.state == "listening" ? 0.78
+        : root.state == "speaking" ? 0.76
+        : root.state == "thinking-normal" ? 0.74
+        : root.state == "done" ? 0.70
+        : root.state == "thinking-easy" ? 0.66
+        : root.state == "error" ? 0.54
+        : 0.62;
+    property <length> orb-r: Math.min(root.width, root.height) / 2 * root.radius-f;
+    Timer {
+        interval: 50ms;
+        running: !root.reduced;
+        triggered => { root.phase = Math.mod(root.phase + root.speed, 360); }
+    }
+    // halo ring (eases between state radii)
+    Rectangle {
+        width: root.orb-r * 2.18; height: self.width;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2; background: transparent;
+        border-width: 1px; border-color: root.core.with-alpha(0.28);
+        animate width, height, x, y { duration: 350ms; easing: ease-out; }
+        animate border-color { duration: 300ms; easing: ease-out; }
+    }
+    Rectangle {
+        width: root.orb-r * 1.55; height: self.width;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.core.with-alpha(0.10);
+        animate width, height, x, y { duration: 350ms; easing: ease-out; }
+        animate background { duration: 300ms; easing: ease-out; }
+    }
+    // outer dust ring, clockwise
+    for i in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]: Rectangle {
+        property <length> rr: root.orb-r * (0.86 + 0.14 * Math.sin((root.phase * 2 + i * 40) * 1deg));
+        width: 3px + Math.mod(i, 3) * 1.5px; height: self.width;
+        border-radius: self.width / 2;
+        x: parent.width / 2 + rr * Math.cos((root.phase + i * 15) * 1deg) - self.width / 2;
+        y: parent.height / 2 + rr * Math.sin((root.phase + i * 15) * 1deg) - self.height / 2;
+        background: root.core.with-alpha(0.45 + 0.09 * Math.mod(i, 5));
+    }
+    // inner dust ring, counter-rotating
+    for i in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]: Rectangle {
+        property <length> rr: root.orb-r * 0.58;
+        width: 2.5px + Math.mod(i, 2) * 1.5px; height: self.width;
+        border-radius: self.width / 2;
+        x: parent.width / 2 + rr * Math.cos((-root.phase * 0.7 + i * 30) * 1deg) - self.width / 2;
+        y: parent.height / 2 + rr * Math.sin((-root.phase * 0.7 + i * 30) * 1deg) - self.height / 2;
+        background: root.core.with-alpha(0.65);
+    }
+    // core
+    Rectangle {
+        width: root.orb-r * 0.92; height: self.width;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2;
+        background: root.core.with-alpha(0.88);
+        border-width: 1px; border-color: #FFFFFF33;
+        animate width, height, x, y { duration: 350ms; easing: ease-out; }
+        animate background { duration: 300ms; easing: ease-out; }
+        Rectangle {
+            width: parent.width * 0.42; height: self.width;
+            x: parent.width * 0.18; y: parent.height * 0.14;
+            border-radius: self.width / 2; background: #FFFFFF2E;
+        }
+    }
+    if root.show-label: Text {
+        text: root.state; color: #9AA3B5; font-size: 11px; font-weight: 700;
+        letter-spacing: 1.5px; horizontal-alignment: center;
+        width: parent.width; y: parent.height - 22px;
+    }
+}
+
 export component AppWindow inherits Window {
     title: "Roventis Agent — Vex";
     init => { Palette.color-scheme = ColorScheme.dark; }
@@ -209,6 +311,16 @@ export component AppWindow inherits Window {
     callback palette-pick(int);
     callback session-search(string);
     callback attach-file();
+    // v5: orb HUD / effort / language
+    in-out property <string> orb-state: "idle";
+    in-out property <string> orb-label: "Idle";
+    in-out property <string> effort: "normal";
+    in-out property <string> language: "en";
+    in-out property <string> hud-mode: "classic";
+    in-out property <string> routines-text: "";
+    callback effort-picked(string);
+    callback language-picked(string);
+    callback hud-picked(string);
     callback vex-skin(string);
     callback vex-emote(string);
     callback onboard-done();
@@ -221,8 +333,27 @@ export component AppWindow inherits Window {
             border-width: 1px; border-color: #FFFFFF14;
             VerticalLayout {
                 padding: 12px; spacing: 6px;
+                // Classic HUD: neural orb (same 248x292 geometry as character).
+                if root.hud-mode == "classic": Rectangle {
+                    width: 248px; height: 292px; border-radius: 12px; clip: true;
+                    background: #10131A;
+                    border-width: 1px; border-color: #E5484D55;
+                    VerticalLayout {
+                        padding: 10px; spacing: 2px;
+                        Text { text: "NEURAL ORB"; color: #6B7488; font-size: 11px;
+                               font-weight: 700; letter-spacing: 2px;
+                               horizontal-alignment: center; }
+                        NeuralOrb { state: root.orb-state; reduced: root.reduced-motion;
+                                    vertical-stretch: 1; }
+                        Text { text: root.orb-label; color: #ECEEF4; font-size: 13px;
+                               font-weight: 700; horizontal-alignment: center; }
+                        Text { text: "Click orb to talk · say \"orb demo\""; color: #6B7488;
+                               font-size: 11px; horizontal-alignment: center; }
+                    }
+                    TouchArea { clicked => { root.char-clicked(); } }
+                }
                 // Character panel: WebView2 child view overlays this exact area on Windows.
-                Rectangle {
+                if root.hud-mode != "classic": Rectangle {
                     width: 248px; height: 292px; border-radius: 12px; clip: true;
                     background: #10131A;
                     border-width: 1px; border-color: #E5484D55;
@@ -242,6 +373,27 @@ export component AppWindow inherits Window {
                     VerticalLayout { padding: 8px;
                         Text { text: root.char-bubble; color: #ECEEF4; font-size: 12px; font-weight: 600;
                                wrap: word-wrap; horizontal-alignment: center; } }
+                }
+                if root.hud-mode != "classic": HorizontalLayout {
+                    spacing: 10px; height: 56px;
+                    NeuralOrb { state: root.orb-state; reduced: root.reduced-motion;
+                                width: 56px; height: 56px; }
+                    VerticalLayout {
+                        alignment: center;
+                        Text { text: root.orb-label; color: #ECEEF4; font-size: 13px;
+                               font-weight: 700; }
+                        Text { text: "Neural orb · classic HUD in Settings";
+                               color: #6B7488; font-size: 11px; }
+                    }
+                }
+                HorizontalLayout { spacing: 4px;
+                    Text { text: "Effort"; color: #6B7488; font-size: 11px;
+                           font-weight: 700; vertical-alignment: center; }
+                    for e in ["easy", "normal", "hard"]: Pill {
+                        label: e; active: root.effort == e; compact: true;
+                        clicked => { root.effort = e; root.effort-picked(e); } }
+                    Rectangle { horizontal-stretch: 1; }
+                    Badge { label: root.language == "hi" ? "Hindi" : root.language == "pt" ? "Portuguese" : "English"; }
                 }
                 HorizontalLayout {
                     spacing: 8px;
@@ -357,7 +509,7 @@ export component AppWindow inherits Window {
                        color: #9AA3B5; horizontal-alignment: center; }
                 HorizontalLayout {
                     alignment: center; spacing: 8px;
-                    for s in ["open chrome", "what time is it", "weather", "morning brief"]: Pill {
+                    for s in ["news", "timer 5 minutes", "pc status", "orb demo"]: Pill {
                         label: s; active: false; clicked => { root.suggestion(s); } }
                 }
             }
@@ -366,15 +518,15 @@ export component AppWindow inherits Window {
                 for msg in root.messages: VerticalLayout {
                   padding-bottom: 8px;
                   Rectangle {
-                    background: msg.role == "user" ? #1C1620 : msg.role == "tool" ? #10131A : #12151D;
+                    background: msg.role == "user" ? #1C1620 : msg.role == "tool" ? #10131A : msg.role == "status" ? #0E1119 : #12151D;
                     border-radius: 10px; border-width: 1px;
                     border-color: msg.role == "user" ? #E5484D66 : #FFFFFF14;
                     VerticalLayout {
                         padding: 12px; spacing: 4px;
-                        Text { text: msg.role == "user" ? "YOU" : msg.role == "tool" ? "TOOL OUTPUT" : "VEX";
-                               color: msg.role == "user" ? #F08A8E : msg.role == "tool" ? #E8A33D : #A79DF5;
+                        Text { text: msg.role == "user" ? "YOU" : msg.role == "tool" ? "TOOL OUTPUT" : msg.role == "status" ? "STATUS" : "VEX";
+                               color: msg.role == "user" ? #F08A8E : msg.role == "tool" ? #E8A33D : msg.role == "status" ? #6B7488 : #A79DF5;
                                font-weight: 600; font-size: 11px; letter-spacing: 1px; }
-                        Text { text: msg.text; color: #ECEEF4; font-size: 14px; wrap: word-wrap; }
+                        Text { text: msg.text; color: msg.role == "status" ? #9AA3B5 : #ECEEF4; font-size: msg.role == "status" ? 12px : 14px; wrap: word-wrap; }
                     }
                   }
                 }
@@ -400,7 +552,7 @@ export component AppWindow inherits Window {
                     padding: 10px; spacing: 10px;
                     TextEdit {
                         text <=> root.input-text; height: 62px; horizontal-stretch: 1;
-                        placeholder-text: "Message Vex…  Instant commands work too: open chrome · volume up · remind me in 10 minutes to…";
+                        placeholder-text: "Message Vex…  Instant: news · timer 5 minutes · pc status · when I say X, do Y · effort hard";
                     }
                     VerticalLayout {
                         spacing: 6px;
@@ -421,15 +573,16 @@ export component AppWindow inherits Window {
                 GlassBtn { label: "Attach"; width: 80px; clicked => { root.attach-file(); } }
                 Text { text: root.reply-stats; color: #A79DF5; font-size: 11px; vertical-alignment: center; }
             }
-            HorizontalLayout { spacing: 8px; height: 20px;
-                Rectangle { width: 8px; height: 8px; border-radius: 4px; y: 6px;
-                    background: root.busy ? #E8A33D : #3FB68B;
-                    animate background { duration: 200ms; } }
+            HorizontalLayout { spacing: 8px; height: 30px;
+                NeuralOrb { state: root.orb-state; reduced: root.reduced-motion;
+                            width: 30px; height: 30px; }
+                Text { text: root.orb-label; color: #ECEEF4; font-size: 11px;
+                       font-weight: 700; vertical-alignment: center; }
                 Text { text: root.busy ? "Working" : "Ready"; color: #9AA3B5;
                        font-size: 11px; font-weight: 600; vertical-alignment: center; }
                 Text { text: root.status; color: #6B7488; font-size: 11px; overflow: elide;
                        vertical-alignment: center; horizontal-stretch: 1; }
-                Badge { label: "v4.0.0"; }
+                Badge { label: "v5.0.0"; }
                 Badge { label: "Local only"; }
             }
         }
@@ -498,6 +651,23 @@ export component AppWindow inherits Window {
                              toggled(v) => { root.start-windows-toggled(v); } }
                     Switch { label: "Minimize to tray"; checked <=> root.min-tray;
                              toggled(v) => { root.min-tray-toggled(v); } }
+                    SectionLabel { text: "V5 HUD + THINKING + LANGUAGE"; }
+                    FieldLabel { text: "Sidebar HUD (classic = neural orb, character = Vex panel; panel applies on restart)"; }
+                    ComboBox { model: ["classic", "character"];
+                               current-value <=> root.hud-mode;
+                               selected(v) => { root.hud-picked(v); } }
+                    FieldLabel { text: "Thinking effort (prompt depth + max tokens: easy 512 / normal 1536 / hard 4096)"; }
+                    ComboBox { model: ["easy", "normal", "hard"];
+                               current-value <=> root.effort;
+                               selected(v) => { root.effort-picked(v); } }
+                    FieldLabel { text: "Reply language"; }
+                    ComboBox { model: ["en", "hi", "pt"];
+                               current-value <=> root.language;
+                               selected(v) => { root.language-picked(v); } }
+                    SectionLabel { text: "ROUTINES (when I say X, do Y)"; }
+                    TextEdit { text <=> root.routines-text; height: 84px; read-only: true; }
+                    Text { text: "Create in chat: when I say movie time, do open youtube · list routines · delete routine movie time. Running a routine asks approval first.";
+                           color: #6B7488; font-size: 11px; wrap: word-wrap; }
                     SectionLabel { text: "SAFETY"; }
                     Switch { label: "Auto-approve shell / writes / Pilot clicks (dangerous)";
                              checked <=> root.set-auto; toggled(v) => { } }
@@ -563,6 +733,15 @@ export component AppWindow inherits Window {
                     GlassBtn { label: "Export chat .md"; width: 150px; clicked => { root.export-chat("md"); } }
                     GlassBtn { label: "Export chat .html"; width: 160px; clicked => { root.export-chat("html"); } }
                 }
+                SectionLabel { text: "PC CARE + V5 (runs as instant command, approvals apply)"; }
+                HorizontalLayout { spacing: 8px;
+                    GlassBtn { label: "PC status"; width: 110px; clicked => { root.suggestion("pc status"); } }
+                    GlassBtn { label: "Startup apps"; width: 130px; clicked => { root.suggestion("startup apps"); } }
+                    GlassBtn { label: "Temp size"; width: 110px; clicked => { root.suggestion("temp files"); } }
+                    GlassBtn { label: "Clear temp"; width: 110px; clicked => { root.suggestion("clear temp files"); } }
+                    GlassBtn { label: "News"; width: 90px; clicked => { root.suggestion("news"); } }
+                    GlassBtn { label: "Routines"; width: 110px; clicked => { root.suggestion("list routines"); } }
+                }
                 Text { text: "About: local-first Rust agent. Chat/Computer/Coding/Browser/Pilot/Multi-Agent, evil voice, memory brain, skills, desktop pet Vex (Hunyuan3D-2 clear-face, Kaggle 2xT4). Approvals + sandbox always on; passwords/cards/OTP are typed by you only. Data: %APPDATA%\\RoventisAgent (config, sessions, memory, audit, scheduled).";
                        color: #6B7488; font-size: 11px; wrap: word-wrap; }
             } }
@@ -599,7 +778,7 @@ export component AppWindow inherits Window {
             background: #141822; border-radius: 10px; border-color: #7C6CF055; border-width: 1px;
             VerticalLayout { alignment: start; padding: 22px; spacing: 12px;
                 Text { text: "Keyboard + help"; color: #ECEEF4; font-size: 22px; font-weight: 700; }
-                Text { text: "Alt+Space — summon/hide Vex anywhere (Windows)\nCtrl+K button — command palette (filter + click)\nEsc-Esc — stop Pilot immediately\nMic button / click Vex — push to talk\nWake word: say Roventis (Settings)\nInstant commands: open chrome · volume up · remind me in 10 minutes to … · morning brief\nModes: Chat / Computer / Coding / Browser / Pilot / Multi-Agent\nSkins + emotes: sidebar pills (tint + whole-body motion)\nDashboard: live stats, diagnostics, doc search, scheduled tasks, model switch, export, audit + screenshots\nSafety: approvals show exact action; sandbox = workspace root; Vex never types passwords, cards or OTP.";
+                Text { text: "Alt+Space — summon/hide Vex anywhere (Windows)\nCtrl+K button — command palette (filter + click)\nEsc-Esc — stop Pilot immediately\nMic button / click Vex — push to talk\nWake word: say Roventis (Settings)\nInstant commands: open chrome · volume up · news · timer 5 minutes · alarm 7:30 am · pc status · startup apps · temp files · clear temp files (approval) · close notepad (approval) · explain my screen · orb demo · effort easy/normal/hard · reply in hindi/portuguese · classic/character mode\nRoutines: when I say movie time, do open youtube — then say the trigger (approval first) · list routines · delete routine movie time\nModes: Chat / Computer / Coding / Browser / Pilot / Multi-Agent\nSkins + emotes: sidebar pills (tint + whole-body motion)\nDashboard: live stats, diagnostics, doc search, scheduled tasks, model switch, export, audit + screenshots\nSafety: approvals show exact action; sandbox = workspace root; Vex never types passwords, cards or OTP.";
                        color: #D8DCE6; font-size: 13px; wrap: word-wrap; }
                 GlassBtn { label: "Close"; primary: true; width: 110px; clicked => { root.show-help = false; } }
             }
@@ -758,6 +937,9 @@ fn refresh(ui: &AppWindow, st: &State) {
         })
         .unwrap_or_default();
     ui.set_messages(ModelRc::new(VecModel::from(msgs)));
+    ui.set_routines_text(
+        roventis_agent::v5::routines_summary(&roventis_agent::v5::load_routines()).into(),
+    );
     ui.set_status(
         format!(
             "{} · {} · {} · workspace: {}",
@@ -785,8 +967,20 @@ type CharView = wry::WebView;
 #[allow(dead_code)]
 type CharView = ();
 
+fn set_orb(ui: &AppWindow, orb: roventis_agent::v5::OrbState) {
+    ui.set_orb_state(orb.key().into());
+    ui.set_orb_label(orb.label().into());
+}
+
 fn vex_state(ui: &AppWindow, state: &str, bubble: &str) {
     ui.set_char_state(state.into());
+    set_orb(
+        ui,
+        roventis_agent::v5::OrbState::from_vex_state(
+            state,
+            roventis_agent::v5::Effort::from_config(&ui.get_effort()),
+        ),
+    );
     if !bubble.is_empty() {
         ui.set_char_bubble(bubble.into());
     }
@@ -860,6 +1054,14 @@ fn dash_text(st: &State) -> String {
             t.id
         ));
     }
+    out.push_str(&format!(
+        "\nV5\nHUD {} · effort {} (max {} tokens) · language {}\n{}\n",
+        st.cfg.hud_mode,
+        st.cfg.effort,
+        roventis_agent::v5::Effort::from_config(&st.cfg.effort).max_tokens(),
+        roventis_agent::v5::Language::from_config(&st.cfg.language).label(),
+        roventis_agent::v5::routines_summary(&roventis_agent::v5::load_routines())
+    ));
     let shots = screenshot_gallery();
     out.push_str(&format!("\nSCREENSHOT GALLERY: {} file(s)\n", shots.len()));
     for f in shots.iter().take(6) {
@@ -1101,6 +1303,11 @@ fn main() -> Result<(), slint::PlatformError> {
         store.append(0, "assistant", "One lightweight Rust app: Chat, Computer, Coding, Browser, Pilot master control, Multi-Agent, voice + instant commands — running your local Qwen3-8B. Shell, writes and Pilot clicks ask approval first; Esc-Esc stops Pilot.");
         store.append(
             0,
+            "status",
+            &roventis_agent::v5::status_frame("thinking", "normal · max 1536 tokens · English"),
+        );
+        store.append(
+            0,
             "tool",
             "list_files -> Cargo.toml, src/main.rs, src/agent.rs, src/pilot.rs",
         );
@@ -1152,6 +1359,18 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_muted(cfg.muted);
     ui.set_start_windows(cfg.start_with_windows);
     ui.set_min_tray(cfg.minimize_to_tray);
+    ui.set_effort(cfg.effort.clone().into());
+    ui.set_language(cfg.language.clone().into());
+    ui.set_hud_mode(cfg.hud_mode.clone().into());
+    // Screenshot/QA hooks: ROVENTIS_HUD=classic|character, ROVENTIS_ORB=<state>
+    if let Ok(hud) = std::env::var("ROVENTIS_HUD") {
+        ui.set_hud_mode(hud.into());
+    }
+    if let Ok(orb) = std::env::var("ROVENTIS_ORB") {
+        if let Some(o) = roventis_agent::v5::OrbState::parse(&orb) {
+            set_orb(&ui, o);
+        }
+    }
     {
         let mut names: Vec<SharedString> = vec!["Auto skill".into(), "No skill".into()];
         names.extend(
@@ -1167,7 +1386,9 @@ fn main() -> Result<(), slint::PlatformError> {
         ui.set_setup_status("Checking for an existing local model…".into());
     }
     refresh(&ui, &state.borrow());
-    embed_character(&ui, false);
+    if ui.get_hud_mode() != "classic" {
+        embed_character(&ui, false);
+    }
     if cfg.reduced_motion {
         #[cfg(windows)]
         CHAR_WEBVIEW.with(|w| {
@@ -1230,7 +1451,7 @@ fn main() -> Result<(), slint::PlatformError> {
     let timer = slint::Timer::default();
     timer.start(
         slint::TimerMode::Repeated,
-        std::time::Duration::from_secs(20),
+        std::time::Duration::from_secs(5),
         move || {
             {
                 let now = chrono::Local::now().timestamp();
@@ -1254,6 +1475,8 @@ fn main() -> Result<(), slint::PlatformError> {
             for text in roventis_agent::extras::due_reminders() {
                 if let Some(ui) = ui_weak.upgrade() {
                     append_msg(&ui, "assistant", &format!("Reminder: {text}"));
+                    toast(&ui, &format!("⏰ {text}"));
+                    set_orb(&ui, roventis_agent::v5::OrbState::Done);
                     if ui.get_tts() {
                         let t = text.clone();
                         std::thread::spawn(move || {
@@ -1390,6 +1613,7 @@ fn main() -> Result<(), slint::PlatformError> {
                     Ok(stop) => {
                         st.wake_stop = Some(stop);
                         ui.set_status("Wake word listening: say Roventis".into());
+                        set_orb(&ui, roventis_agent::v5::OrbState::Wake);
                     }
                     Err(e) => {
                         ui.set_wake(false);
@@ -1443,9 +1667,14 @@ fn main() -> Result<(), slint::PlatformError> {
                 let msg = screen_answer(&cfg);
                 let _ = slint::invoke_from_event_loop(move || {
                     if let Some(ui) = ui_weak2.upgrade() {
+                        let unavailable = msg.contains("unavailable");
                         append_msg(&ui, "assistant", &msg);
                         ui.set_busy(false);
-                        vex_state(&ui, "speaking", "That is what I see.");
+                        if unavailable {
+                            vex_state(&ui, "error", "Screen explain unavailable — see chat.");
+                        } else {
+                            vex_state(&ui, "speaking", "That is what I see.");
+                        }
                     }
                 });
             });
@@ -1467,6 +1696,9 @@ fn main() -> Result<(), slint::PlatformError> {
         st.cfg.workspace_root = ui.get_set_workspace().to_string();
         st.cfg.auto_approve = ui.get_set_auto();
         st.cfg.vision_enabled = ui.get_set_vision();
+        st.cfg.effort = ui.get_effort().to_string();
+        st.cfg.language = ui.get_language().to_string();
+        st.cfg.hud_mode = ui.get_hud_mode().to_string();
         let errs = st.cfg.validate();
         if errs.is_empty() {
             let _ = st.cfg.save();
@@ -1658,6 +1890,56 @@ fn main() -> Result<(), slint::PlatformError> {
                 ui.invoke_pet_toggled(v);
             }
             "check_updates" => ui.invoke_update_check(),
+            // v5: run as instant commands (deferred: palette closure holds state)
+            "news" | "pc_status" | "startup_apps" | "temp_size" | "clear_temp"
+            | "list_routines" | "timer_5" | "orb_demo" | "screen_explain" => {
+                let text = match action.as_str() {
+                    "news" => "news",
+                    "pc_status" => "pc status",
+                    "startup_apps" => "startup apps",
+                    "temp_size" => "temp files",
+                    "clear_temp" => "clear temp files",
+                    "list_routines" => "list routines",
+                    "timer_5" => "timer 5 minutes",
+                    "orb_demo" => "orb demo",
+                    _ => "explain my screen",
+                }
+                .to_string();
+                let ui_weak = ui.as_weak();
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_weak.upgrade() {
+                        start_turn(&ui, &ui_state(), text);
+                    }
+                });
+            }
+            a if a.starts_with("effort:") => {
+                let v = a[7..].to_string();
+                st.cfg.effort = v.clone();
+                let _ = st.cfg.save();
+                ui.set_effort(v.clone().into());
+                set_orb(ui, roventis_agent::v5::Effort::from_config(&v).orb_state());
+                toast(ui, &format!("Effort: {v}"));
+            }
+            a if a.starts_with("language:") => {
+                let v = a[9..].to_string();
+                st.cfg.language = v.clone();
+                let _ = st.cfg.save();
+                ui.set_language(v.clone().into());
+                toast(
+                    ui,
+                    &format!(
+                        "Reply language: {}",
+                        roventis_agent::v5::Language::from_config(&v).label()
+                    ),
+                );
+            }
+            a if a.starts_with("hud:") => {
+                let v = a[4..].to_string();
+                st.cfg.hud_mode = v.clone();
+                let _ = st.cfg.save();
+                ui.set_hud_mode(v.clone().into());
+                toast(ui, &format!("HUD: {v} (panel applies on restart)"));
+            }
             a if a.starts_with("mode:") => {
                 let label = match &a[5..] {
                     "chat" => "Chat",
@@ -1717,6 +1999,45 @@ fn main() -> Result<(), slint::PlatformError> {
         st.cfg.setup_done = true;
         let _ = st.cfg.save();
     });
+    // ---------- v5 callbacks ----------
+    wire!(
+        on_effort_picked,
+        |ui: &AppWindow, st: &mut State, v: SharedString| {
+            st.cfg.effort = v.to_string();
+            let _ = st.cfg.save();
+            let effort = roventis_agent::v5::Effort::from_config(&v);
+            set_orb(ui, effort.orb_state());
+            toast(
+                ui,
+                &format!(
+                    "Effort: {} (max {} tokens)",
+                    effort.key(),
+                    effort.max_tokens()
+                ),
+            );
+        }
+    );
+    wire!(
+        on_language_picked,
+        |ui: &AppWindow, st: &mut State, v: SharedString| {
+            st.cfg.language = v.to_string();
+            let _ = st.cfg.save();
+            toast(
+                ui,
+                &format!(
+                    "Reply language: {}",
+                    roventis_agent::v5::Language::from_config(&v).label()
+                ),
+            );
+        }
+    );
+    wire!(on_hud_picked, |ui: &AppWindow,
+                          st: &mut State,
+                          v: SharedString| {
+        st.cfg.hud_mode = v.to_string();
+        let _ = st.cfg.save();
+        toast(ui, &format!("HUD: {v} (sidebar panel applies on restart)"));
+    });
     // ---------- v2 callbacks ----------
     wire!(
         on_skill_picked,
@@ -1730,6 +2051,7 @@ fn main() -> Result<(), slint::PlatformError> {
         let ui_weak = ui.as_weak();
         ui.on_suggestion(move |v| {
             let ui = ui_weak.unwrap();
+            ui.set_show_dashboard(false);
             start_turn(&ui, &state, v.to_string());
         });
     }
@@ -2137,28 +2459,138 @@ fn screen_answer(cfg: &Config) -> String {
     if let Err(e) = roventis_agent::pilot::screenshot(&path) {
         return format!("Screenshot failed: {e}");
     }
-    if !cfg.vision_enabled {
-        return format!("Screenshot saved to {}. Vision is off: enable it in Settings only if your loaded model supports images — Qwen3-8B text GGUF cannot see it.", path.display());
+    // Local vision only: labelled unavailable (screenshot saved) when the
+    // endpoint cannot/should not see it. Never sent to the cloud.
+    if let Some(why) = roventis_agent::v5::screen_explain_blocker(cfg) {
+        return format!("{why} ({})", path.display());
     }
     let Ok(bytes) = std::fs::read(&path) else {
-        return "Screenshot unreadable.".into();
+        return format!(
+            "Screen explain unavailable: screenshot unreadable. ({})",
+            path.display()
+        );
     };
     let rt = tokio::runtime::Runtime::new().unwrap();
     match rt.block_on(LlmClient::new(cfg).chat_vision(
         "Describe what is on this screen, briefly and accurately.",
         &roventis_agent::llm::base64_encode(&bytes),
     )) {
-        Ok(text) => text,
-        Err(e) => format!("Vision endpoint failed (model may not support images): {e}"),
+        Ok(text) if !text.trim().is_empty() => text,
+        Ok(_) => format!(
+            "Screen explain unavailable: local vision endpoint returned nothing (model may not support images). Screenshot saved: {}",
+            path.display()
+        ),
+        Err(e) => format!(
+            "Screen explain unavailable: local vision endpoint failed (model may not support images): {e}. Screenshot saved: {}",
+            path.display()
+        ),
     }
 }
 
+/// Speak a reply if TTS is on (evil voice, respects mute).
+fn speak_reply(cfg: &Config, reply: &str) {
+    if cfg.tts_enabled && !cfg.muted {
+        let r = reply.to_string();
+        let cfg2 = cfg.clone();
+        std::thread::spawn(move || {
+            let inten = roventis_agent::personality::Intensity::parse(&cfg2.intensity)
+                .unwrap_or(roventis_agent::personality::Intensity::Evil);
+            let _ = roventis_agent::voice::speak_evil(
+                &r,
+                inten,
+                Some(cfg2.voice_pitch),
+                Some(cfg2.voice_rate),
+                None,
+            );
+        });
+    }
+}
+
+/// Finish an instant/routine turn on the UI thread: store, refresh, orb.
+fn post_reply(ui_weak: slint::Weak<AppWindow>, current: usize, reply: String) {
+    let _ = slint::invoke_from_event_loop(move || {
+        if let Some(ui) = ui_weak.upgrade() {
+            let state2 = ui_state();
+            state2
+                .borrow_mut()
+                .store
+                .append(current, "assistant", &reply);
+            refresh(&ui, &state2.borrow());
+            ui.set_busy(false);
+            if reply.starts_with("Error") || reply.starts_with("Denied") {
+                vex_state(&ui, "error", "That did not run.");
+            } else {
+                set_orb(&ui, roventis_agent::v5::OrbState::Done);
+                ui.set_char_bubble(reply.chars().take(90).collect::<String>().into());
+            }
+        }
+    });
+}
+
+/// Show the approval card and run `action` on a thread only if approved.
+fn approval_then<F>(ui: &AppWindow, current: usize, cfg: Config, approval_text: String, action: F)
+where
+    F: FnOnce() -> String + Send + 'static,
+{
+    let ui_weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let (tx, rx) = mpsc::channel::<bool>();
+        *APPROVAL_SLOT.lock().unwrap() = Some(tx);
+        let ui_weak2 = ui_weak.clone();
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(ui) = ui_weak2.upgrade() {
+                vex_state(&ui, "approval", "Approve this exact action?");
+                ui.set_approval_text(approval_text.into());
+                ui.set_show_approval(true);
+            }
+        });
+        let reply = if rx.recv().unwrap_or(false) {
+            action()
+        } else {
+            "Denied. Nothing ran.".to_string()
+        };
+        speak_reply(&cfg, &reply);
+        post_reply(ui_weak, current, reply);
+    });
+}
+
+/// Orb demo tour: cycle every state in the sidebar/status orb.
+fn orb_demo(ui: &AppWindow, current: usize, cfg: Config) {
+    let ui_weak = ui.as_weak();
+    std::thread::spawn(move || {
+        for orb in roventis_agent::v5::orb_demo_tour() {
+            let ui_weak2 = ui_weak.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(ui) = ui_weak2.upgrade() {
+                    set_orb(&ui, orb);
+                    ui.set_status(format!("Orb demo: {}", orb.label()).into());
+                    ui.set_char_bubble(format!("Orb: {}", orb.label()).into());
+                }
+            });
+            std::thread::sleep(std::time::Duration::from_millis(900));
+        }
+        let reply = "Orb demo done: wake → listening → thinking easy/normal/hard → tool → speaking → done → error → idle.".to_string();
+        speak_reply(&cfg, &reply);
+        post_reply(ui_weak, current, reply);
+    });
+}
+
 fn start_turn(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String) {
+    start_turn_inner(ui, state, text, true);
+}
+
+fn start_turn_inner(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String, allow_routine: bool) {
     let (cfg, history, current) = {
         let mut st = state.borrow_mut();
         let cur = st.current;
         st.store.append(cur, "user", &text);
-        let history = st.store.sessions[st.current].messages.clone();
+        // Status/tool timeline rows are UI history, not model input.
+        let history: Vec<(String, String)> = st.store.sessions[st.current]
+            .messages
+            .iter()
+            .filter(|(r, _)| r == "user" || r == "assistant")
+            .cloned()
+            .collect();
         (st.cfg.clone(), history, st.current)
     };
     refresh(ui, &state.borrow());
@@ -2173,44 +2605,142 @@ fn start_turn(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String) {
         vex_state(ui, "thinking", "Thinking…");
     }
 
-    if let Some(cmd) = roventis_agent::instant::parse(&text) {
+    // Routines: exact trigger phrase runs its action after approval.
+    // (Routine create/list/delete commands fall through to instant parse.)
+    let parsed = roventis_agent::instant::parse(&text);
+    let is_routine_mgmt = matches!(
+        parsed,
+        Some(
+            roventis_agent::instant::Instant::RoutineCreate(..)
+                | roventis_agent::instant::Instant::RoutineList
+                | roventis_agent::instant::Instant::RoutineDelete(_)
+        )
+    );
+    if allow_routine && !is_routine_mgmt {
+        if let Some(routine) =
+            roventis_agent::v5::find_routine(&roventis_agent::v5::load_routines(), &text).cloned()
+        {
+            let action = routine.action.clone();
+            let approval_text =
+                format!("Routine \"{}\" \u{2192} {action}\nRun it?", routine.trigger);
+            // Instant action: execute after approval. Anything else: run as
+            // a normal agent turn (tool approvals still apply inside).
+            if let Some(cmd) = roventis_agent::instant::parse(&action) {
+                let workspace = cfg.workspace_root.clone();
+                approval_then(ui, current, cfg.clone(), approval_text, move || {
+                    if cmd.needs_approval() {
+                        // The routine approval above covers this exact action.
+                        return match &cmd {
+                            roventis_agent::instant::Instant::ClearTemp => {
+                                roventis_agent::v5::clear_temp()
+                                    .unwrap_or_else(|e| format!("Error: {e}"))
+                            }
+                            roventis_agent::instant::Instant::CloseApp(app) => {
+                                roventis_agent::v5::close_app(app)
+                                    .unwrap_or_else(|e| format!("Error: {e}"))
+                            }
+                            _ => unreachable!(),
+                        };
+                    }
+                    let rt = tokio::runtime::Runtime::new().unwrap();
+                    rt.block_on(roventis_agent::instant::execute(&cmd, &workspace))
+                        .unwrap_or_else(|e| e)
+                });
+            } else {
+                let ui_weak = ui.as_weak();
+                std::thread::spawn(move || {
+                    let (tx, rx) = mpsc::channel::<bool>();
+                    *APPROVAL_SLOT.lock().unwrap() = Some(tx);
+                    let ui_weak2 = ui_weak.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = ui_weak2.upgrade() {
+                            vex_state(&ui, "approval", "Approve this routine?");
+                            ui.set_approval_text(approval_text.into());
+                            ui.set_show_approval(true);
+                        }
+                    });
+                    if rx.recv().unwrap_or(false) {
+                        let _ = slint::invoke_from_event_loop(move || {
+                            if let Some(ui) = ui_weak.upgrade() {
+                                ui.set_busy(false);
+                                start_turn_inner(&ui, &ui_state(), action, false);
+                            }
+                        });
+                    } else {
+                        post_reply(ui_weak, current, "Denied. Routine did not run.".into());
+                    }
+                });
+            }
+            return;
+        }
+    }
+
+    if let Some(cmd) = parsed {
+        use roventis_agent::instant::Instant;
+        // UI-state commands update live config + orb immediately.
+        match &cmd {
+            Instant::SetEffort(e) => {
+                state.borrow_mut().cfg.effort = e.clone();
+                let _ = state.borrow().cfg.save();
+                ui.set_effort(e.clone().into());
+                set_orb(ui, roventis_agent::v5::Effort::from_config(e).orb_state());
+            }
+            Instant::SetLanguage(code) => {
+                state.borrow_mut().cfg.language = code.clone();
+                let _ = state.borrow().cfg.save();
+                ui.set_language(code.clone().into());
+            }
+            Instant::SetHud(mode) => {
+                state.borrow_mut().cfg.hud_mode = mode.clone();
+                let _ = state.borrow().cfg.save();
+                ui.set_hud_mode(mode.clone().into());
+            }
+            Instant::OrbDemo => {
+                orb_demo(ui, current, cfg.clone());
+                return;
+            }
+            Instant::ScreenExplain => {
+                vex_state(ui, "tool", "Looking at your screen\u{2026}");
+                let cfg2 = cfg.clone();
+                let ui_weak = ui.as_weak();
+                std::thread::spawn(move || {
+                    let reply = screen_answer(&cfg2);
+                    speak_reply(&cfg2, &reply);
+                    post_reply(ui_weak, current, reply);
+                });
+                return;
+            }
+            _ => {}
+        }
+        if cmd.needs_approval() {
+            let approval_text = cmd.approval_text();
+            approval_then(
+                ui,
+                current,
+                cfg.clone(),
+                approval_text,
+                move || match &cmd {
+                    Instant::ClearTemp => {
+                        roventis_agent::v5::clear_temp().unwrap_or_else(|e| format!("Error: {e}"))
+                    }
+                    Instant::CloseApp(app) => {
+                        roventis_agent::v5::close_app(app).unwrap_or_else(|e| format!("Error: {e}"))
+                    }
+                    _ => unreachable!(),
+                },
+            );
+            return;
+        }
         let workspace = cfg.workspace_root.clone();
-        let tts = cfg.tts_enabled;
+        let cfg2 = cfg.clone();
         let ui_weak = ui.as_weak();
         std::thread::spawn(move || {
             let rt = tokio::runtime::Runtime::new().unwrap();
             let reply = rt
                 .block_on(roventis_agent::instant::execute(&cmd, &workspace))
                 .unwrap_or_else(|e| e);
-            if tts {
-                let r = reply.clone();
-                std::thread::spawn(move || {
-                    let cfg2 = Config::load();
-                    if !cfg2.muted {
-                        let inten = roventis_agent::personality::Intensity::parse(&cfg2.intensity)
-                            .unwrap_or(roventis_agent::personality::Intensity::Evil);
-                        let _ = roventis_agent::voice::speak_evil(
-                            &r,
-                            inten,
-                            Some(cfg2.voice_pitch),
-                            Some(cfg2.voice_rate),
-                            None,
-                        );
-                    }
-                });
-            }
-            let _ = slint::invoke_from_event_loop(move || {
-                if let Some(ui) = ui_weak.upgrade() {
-                    let state2 = ui_state();
-                    state2
-                        .borrow_mut()
-                        .store
-                        .append(current, "assistant", &reply);
-                    refresh(&ui, &state2.borrow());
-                    ui.set_busy(false);
-                    vex_state(&ui, "speaking", &reply.chars().take(90).collect::<String>());
-                }
-            });
+            speak_reply(&cfg2, &reply);
+            post_reply(ui_weak, current, reply);
         });
         return;
     }
@@ -2303,6 +2833,12 @@ fn start_turn(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String) {
                             vex_state(&ui, "error", "Denied. Fine. Your PC, your rules.");
                             append_msg(&ui, "assistant", &t)
                         }
+                        Event::Status(t) => {
+                            append_msg(&ui, "status", &t);
+                            let state2 = ui_state();
+                            let cur = state2.borrow().current;
+                            state2.borrow_mut().store.append(cur, "status", &t);
+                        }
                         Event::Info(t) => append_msg(&ui, "assistant", &t),
                         Event::AgentLabel(label) => {
                             vex_state(&ui, "thinking", &format!("{label} is on it…"));
@@ -2383,7 +2919,7 @@ fn start_turn(ui: &AppWindow, state: &Rc<RefCell<State>>, text: String) {
                 if reply.starts_with("Error:") {
                     vex_state(&ui, "error", "That failed. Check the model connection.");
                 } else {
-                    vex_state(&ui, "idle", "Done. Next command?");
+                    vex_state(&ui, "done", "Done. Next command?");
                 }
             }
         });

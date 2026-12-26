@@ -93,6 +93,7 @@ impl LlmClient {
         messages: &[Value],
         tools: Option<&[Value]>,
         temperature: f32,
+        max_tokens: Option<u32>,
         cancel: &Arc<AtomicBool>,
         mut on_token: F,
     ) -> Result<ChatResult, String> {
@@ -101,6 +102,9 @@ impl LlmClient {
         }
         let mut payload = json!({"model": self.model, "messages": messages,
                                  "temperature": temperature, "stream": true});
+        if let Some(mt) = max_tokens {
+            payload["max_tokens"] = json!(mt);
+        }
         if let Some(t) = tools {
             if !t.is_empty() {
                 payload["tools"] = json!(t);
@@ -204,7 +208,7 @@ impl LlmClient {
             {"type":"image_url","image_url":{"url":format!("data:image/png;base64,{png_base64}")}}]})];
         let cancel = Arc::new(AtomicBool::new(false));
         Ok(self
-            .chat(&messages, None, 0.3, &cancel, |_| {})
+            .chat(&messages, None, 0.3, Some(1024), &cancel, |_| {})
             .await?
             .content)
     }
