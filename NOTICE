@@ -1,5 +1,13 @@
 Roventis Agent — attribution
 
+Obscura (https://github.com/h4ckf0r0day/obscura, Apache-2.0):
+optional headless browser engine, downloaded by the user on explicit
+click from Obscura's official GitHub release (v0.2.9 Windows zip,
+SHA256 pinned in src/obscura.rs) or supplied by the user beside the exe.
+Roventis Agent talks to it over its MCP stdio interface. No Obscura code
+is bundled in this repository or the Roventis Agent exe/zip.
+
+
 OpenUltron (https://github.com/codeWithNitish01/OpenUltron, Apache-2.0,
 by codeWithNitish01; itself built on the OpenJarvis upstream, credited here
 as in OpenUltron's own attribution):

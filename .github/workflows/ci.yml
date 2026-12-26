@@ -1,7 +1,7 @@
 name: CI
+# v8: Actions minutes budget — CI is manual-only; the tag Release workflow
+# runs tests + Windows build once. Re-enable push/PR when budget resets.
 on:
-  push: { branches: [main] }
-  pull_request:
   workflow_dispatch:
 jobs:
   test:

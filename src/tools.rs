@@ -190,6 +190,34 @@ pub const TOOL_DEFS: &[ToolDef] = &[
         desc: "Browser back/forward/reload/tabs.",
         params: r#"{"action":{"type":"string","enum":["back","forward","reload","tabs"]}}"#,
     },
+
+    ToolDef { name: "obscura_markdown", approval: false,
+        desc: "Obscura headless: current page as clean markdown (fast, light pages). Falls back to Chrome snapshot.",
+        params: "{}" },
+    ToolDef { name: "obscura_links", approval: false,
+        desc: "Obscura headless: list links on current page.",
+        params: r#"{"limit":{"type":"integer"}}"# },
+    ToolDef { name: "obscura_evaluate", approval: true,
+        desc: "Obscura headless: run JS expression in page. Approval always.",
+        params: r#"{"expression":{"type":"string"}}"# },
+    ToolDef { name: "obscura_screenshot", approval: true,
+        desc: "Obscura headless: screenshot current page PNG to app-data/screenshots.",
+        params: "{}" },
+    ToolDef { name: "obscura_pdf", approval: true,
+        desc: "Obscura headless: save current page as PDF to app-data/screenshots.",
+        params: "{}" },
+    ToolDef { name: "obscura_cookies", approval: true,
+        desc: "Obscura headless: list cookies for current domain. Approval always; values may be session tokens.",
+        params: r#"{"domain":{"type":"string"}}"# },
+    ToolDef { name: "obscura_tabs", approval: false,
+        desc: "Obscura headless: list/new/switch/close tabs.",
+        params: r#"{"action":{"type":"string","enum":["list","new","switch","close"]},"url":{"type":"string"},"tab_id":{"type":"string"}}"# },
+    ToolDef { name: "obscura_fill", approval: true,
+        desc: "Obscura headless: fill field by selector. Refuses password/card/OTP fields.",
+        params: r#"{"selector":{"type":"string"},"value":{"type":"string"}}"# },
+    ToolDef { name: "python_plugin", approval: true,
+        desc: "Run optional Python plugin from workspace/plugins/<name>.py (JSON stdin). Only if user has Python; approval always.",
+        params: r#"{"name":{"type":"string"},"input":{"type":"object"}}"# },
     ToolDef {
         name: "news",
         approval: false,
@@ -329,7 +357,10 @@ pub fn describe_call(name: &str, args: &Value) -> String {
 
 /// Sensitive actions always need approval even if auto-approve is on.
 pub fn is_sensitive(name: &str, args: &Value) -> bool {
-    if matches!(name, "clear_temp" | "close_app" | "delete_routine") {
+    if matches!(
+        name,
+        "clear_temp" | "close_app" | "delete_routine" | "obscura_evaluate" | "obscura_cookies"
+    ) {
         return true;
     }
     let hay = format!("{name} {}", serde_json::to_string(args).unwrap_or_default()).to_lowercase();
@@ -483,6 +514,7 @@ pub fn tool_timeout_secs(name: &str, args: &Value) -> u64 {
         "shell" => args["timeout"].as_u64().unwrap_or(120).clamp(1, 900) + 10,
         "web_fetch" | "web_search" | "news" | "weather" => 30,
         n if n.starts_with("browser") => 60,
+        n if n.starts_with("obscura") => 90,
         n if n.starts_with("pilot") => 30,
         "clear_temp" | "temp_size" => 120,
         "screen_explain" | "screenshot" => 90,
@@ -954,6 +986,20 @@ impl ToolRunner {
             | "browser_scroll" | "browser_key" | "browser_nav" => {
                 ToolResult::ok(browser_tool(name, a).await?)
             }
+            n if n.starts_with("obscura_") => ToolResult::ok(obscura_tool(name, a).await?),
+            "python_plugin" => {
+                let cfg = crate::config::Config::load();
+                let ws = std::path::PathBuf::from(&cfg.workspace_root);
+                let input = serde_json::to_string(&a["input"]).unwrap_or_else(|_| "{}".into());
+                ToolResult::ok(
+                    crate::plugins::run_plugin(
+                        &ws,
+                        a["name"].as_str().ok_or("missing name")?,
+                        &input,
+                    )
+                    .await?,
+                )
+            }
             _ => ToolResult::err(format!("Tool {name} not implemented")),
         })
     }
@@ -1136,7 +1182,191 @@ pub const TOOL_PROTOCOL: &str = "To use a tool, emit exactly one block:\n```tool
 static BROWSER: tokio::sync::Mutex<Option<crate::browser::Browser>> =
     tokio::sync::Mutex::const_new(None);
 
+static OBSCURA: tokio::sync::Mutex<Option<crate::obscura::Obscura>> =
+    tokio::sync::Mutex::const_new(None);
+
+async fn obscura_session(
+) -> Result<tokio::sync::MutexGuard<'static, Option<crate::obscura::Obscura>>, String> {
+    let cfg = crate::config::Config::load();
+    let path = crate::obscura::detect(&cfg.obscura_path).ok_or_else(|| {
+        "Obscura not installed (Settings > Browser > Download Obscura)".to_string()
+    })?;
+    let key = format!(
+        "{}|{}|{}",
+        path.display(),
+        cfg.obscura_stealth,
+        cfg.obscura_proxy.trim()
+    );
+    let mut guard = OBSCURA.lock().await;
+    if guard.as_ref().map(|o| o.key.as_str()) != Some(key.as_str()) {
+        *guard = Some(
+            crate::obscura::Obscura::launch(&path, cfg.obscura_stealth, &cfg.obscura_proxy).await?,
+        );
+    }
+    Ok(guard)
+}
+
+async fn obscura_call(tool: &str, args: Value) -> Result<String, String> {
+    let mut guard = obscura_session().await?;
+    let o = guard.as_mut().unwrap();
+    match o.call(tool, args).await {
+        Ok(r) => Ok(r),
+        Err(e) => {
+            *guard = None;
+            Err(e)
+        } // dead session: next call relaunches
+    }
+}
+
+async fn obscura_tool(name: &str, a: &Value) -> Result<String, String> {
+    let out = match name {
+        "obscura_markdown" => obscura_call("browser_markdown", json!({"max_chars": 20000})).await?,
+        "obscura_links" => {
+            obscura_call(
+                "browser_links",
+                json!({"limit": a["limit"].as_u64().unwrap_or(100)}),
+            )
+            .await?
+        }
+        "obscura_evaluate" => {
+            obscura_call(
+                "browser_evaluate",
+                json!({"expression": a["expression"].as_str().ok_or("missing expression")?}),
+            )
+            .await?
+        }
+        "obscura_screenshot" => obscura_call("browser_screenshot", json!({})).await?,
+        "obscura_pdf" => obscura_call("browser_pdf", json!({})).await?,
+        "obscura_cookies" => {
+            obscura_call(
+                "browser_get_cookies",
+                json!({"domain": a["domain"].as_str().unwrap_or("")}),
+            )
+            .await?
+        }
+        "obscura_fill" => {
+            let sel = a["selector"].as_str().ok_or("missing selector")?;
+            let val = a["value"].as_str().ok_or("missing value")?;
+            crate::obscura::guard_fill(sel, val)?;
+            obscura_call("browser_fill", json!({"selector": sel, "value": val})).await?
+        }
+        "obscura_tabs" => match a["action"].as_str().unwrap_or("list") {
+            "new" => {
+                obscura_call(
+                    "browser_tab_new",
+                    json!({"url": a["url"].as_str().unwrap_or("about:blank")}),
+                )
+                .await?
+            }
+            "switch" => {
+                obscura_call(
+                    "browser_tab_switch",
+                    json!({"tab_id": a["tab_id"].as_str().ok_or("missing tab_id")?}),
+                )
+                .await?
+            }
+            "close" => {
+                obscura_call(
+                    "browser_tab_close",
+                    json!({"tab_id": a["tab_id"].as_str().ok_or("missing tab_id")?}),
+                )
+                .await?
+            }
+            _ => obscura_call("browser_tab_list", json!({})).await?,
+        },
+        _ => return Err("unknown obscura tool".into()),
+    };
+    audit_log(&format!("obscura {name} ok"));
+    Ok(truncate(&out))
+}
+
+/// Browser tools route by engine setting: auto/obscura try Obscura headless
+/// first, fall back to visible Chrome/Edge and SAY SO. chrome = visible only.
 async fn browser_tool(name: &str, a: &Value) -> Result<String, String> {
+    let cfg = crate::config::Config::load();
+    if cfg.browser_engine != "chrome" {
+        match obscura_browser_tool(name, a).await {
+            Ok(out) => return Ok(out),
+            Err(e) => {
+                audit_log(&format!("obscura fallback to chrome: {e}"));
+                let out = chrome_browser_tool(name, a).await?;
+                return Ok(format!(
+                    "[Obscura unavailable/failed: {e} — fell back to visible Chrome/Edge]\n{out}"
+                ));
+            }
+        }
+    }
+    chrome_browser_tool(name, a).await
+}
+
+async fn obscura_browser_tool(name: &str, a: &Value) -> Result<String, String> {
+    let out = match name {
+        "browser_open" => {
+            let url = a["url"].as_str().ok_or("missing url")?;
+            let nav = obscura_call("browser_navigate", json!({"url": url})).await?;
+            let md = obscura_call("browser_markdown", json!({"max_chars": 12000}))
+                .await
+                .unwrap_or_default();
+            if crate::browser::captcha_detected(&md) {
+                return Ok("CAPTCHA detected in Obscura — stopped. Switch engine to Chrome and solve it in the visible window.".into());
+            }
+            format!("[engine: Obscura headless]\n{nav}\n{md}")
+        }
+        "browser_snapshot" => format!(
+            "[engine: Obscura headless]\n{}",
+            obscura_call("browser_snapshot", json!({})).await?
+        ),
+        "browser_click" => {
+            if let Some(sel) = a["selector"].as_str() {
+                obscura_call("browser_click", json!({"selector": sel})).await?
+            } else if let Some(t) = a["text"].as_str() {
+                // click by visible text via JS, exact-ish match
+                let expr = format!("(()=>{{const els=[...document.querySelectorAll('a,button,[role=button],input[type=submit]')];const el=els.find(e=>(e.innerText||e.value||'').trim().toLowerCase().includes({}));if(!el)return 'not found';el.click();return 'clicked: '+(el.innerText||el.value||el.tagName);}})()",
+                    serde_json::to_string(&t.to_lowercase()).unwrap());
+                obscura_call("browser_evaluate", json!({"expression": expr})).await?
+            } else {
+                return Err("browser_click needs text or selector".into());
+            }
+        }
+        "browser_type" => {
+            let sel = a["selector"].as_str().ok_or("missing selector")?;
+            let text = a["text"].as_str().ok_or("missing text")?;
+            crate::obscura::guard_fill(sel, text)?;
+            if looks_like_secret(text) {
+                return Err(
+                    "Refused: text looks like a password/card/OTP. User types secrets.".into(),
+                );
+            }
+            obscura_call("browser_type", json!({"selector": sel, "text": text})).await?
+        }
+        "browser_scroll" => {
+            obscura_call(
+                "browser_scroll",
+                json!({"direction": if a["dy"].as_f64().unwrap_or(600.0) < 0.0 {"up"} else {"down"},
+                   "amount": a["dy"].as_f64().unwrap_or(600.0).abs() as u64}),
+            )
+            .await?
+        }
+        "browser_key" => {
+            obscura_call(
+                "browser_press_key",
+                json!({"key": a["key"].as_str().ok_or("missing key")?}),
+            )
+            .await?
+        }
+        "browser_nav" => match a["action"].as_str().unwrap_or("tabs") {
+            "back" => obscura_call("browser_back", json!({})).await?,
+            "forward" => obscura_call("browser_forward", json!({})).await?,
+            "reload" => obscura_call("browser_reload", json!({})).await?,
+            _ => obscura_call("browser_tab_list", json!({})).await?,
+        },
+        _ => return Err("unknown browser tool".into()),
+    };
+    audit_log(&format!("obscura browser {name} ok"));
+    Ok(truncate(&out))
+}
+
+async fn chrome_browser_tool(name: &str, a: &Value) -> Result<String, String> {
     let mut guard = BROWSER.lock().await;
     if guard.is_none() {
         *guard = Some(crate::browser::Browser::launch().await?);

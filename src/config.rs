@@ -72,6 +72,21 @@ pub struct Config {
     pub mode_models: std::collections::HashMap<String, String>,
     pub active_profile: String,
     pub update_last_checked: String,
+    /// v8 browser engine: auto | chrome | obscura
+    pub browser_engine: String,
+    pub obscura_path: String,
+    pub obscura_stealth: bool,
+    pub obscura_proxy: String,
+    /// v8 appearance / advanced options
+    pub theme_variant: String, // midnight|graphite|abyss|ember
+    pub accent: String,     // crimson|violet|emerald|gold|frost
+    pub density: String,    // comfortable|compact
+    pub font_size: String,  // small|medium|large
+    pub anim_speed: String, // off|reduced|normal|lively
+    pub sidebar_collapsed: bool,
+    pub orb_style: String, // classic|rings|minimal
+    pub performance_mode: bool,
+    pub ui_language: String, // en|hi|kn|pt
 }
 
 impl Default for Config {
@@ -121,6 +136,19 @@ impl Default for Config {
             mode_models: std::collections::HashMap::new(),
             active_profile: String::new(),
             update_last_checked: String::new(),
+            browser_engine: "auto".into(),
+            obscura_path: String::new(),
+            obscura_stealth: false,
+            obscura_proxy: String::new(),
+            theme_variant: "midnight".into(),
+            accent: "crimson".into(),
+            density: "comfortable".into(),
+            font_size: "medium".into(),
+            anim_speed: "normal".into(),
+            sidebar_collapsed: false,
+            orb_style: "classic".into(),
+            performance_mode: false,
+            ui_language: "en".into(),
         }
     }
 }
@@ -161,6 +189,9 @@ impl Config {
         }
         if crate::v5::Language::parse(&self.language).is_none() {
             e.push("language must be en, hi or pt".into());
+        }
+        if !matches!(self.browser_engine.as_str(), "auto" | "chrome" | "obscura") {
+            e.push("browser_engine must be auto, chrome or obscura".into());
         }
         if !matches!(self.hud_mode.as_str(), "classic" | "character") {
             e.push("hud_mode must be classic or character".into());

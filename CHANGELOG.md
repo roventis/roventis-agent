@@ -1,5 +1,17 @@
 # Changelog
 
+## v8.0.0 — Whole-software redesign + Obscura headless browser engine
+- **Design System v8** ([design/DESIGN-v8.md](design/DESIGN-v8.md)): theme variants midnight/graphite/abyss/ember, accents crimson/violet/emerald/gold/frost, density, font size, sidebar collapse, orb style classic/rings/minimal, performance mode — advanced options at top of Settings, apply live, persist on Save.
+- **Animations everywhere**: modal fade+rise, toast slide-in, sidebar width, orb physics/state easing, hover/pressed, progress, typing — opacity/transform only, speed off/reduced/normal/lively, reduced-motion always wins.
+- **Languages**: Rust core + Slint UI, JS/TS orb panel/preview (`web/orb.ts`), HTML/CSS previews, optional Python plugin bridge (`workspace/plugins`, approval+timeout, off without Python). UI labels EN/Hindi/Kannada/Portuguese. No Electron/bloat — [docs/ARCHITECTURE-LANGUAGES.md](docs/ARCHITECTURE-LANGUAGES.md).
+- **Obscura engine** (below).
+- **Engine option** beside visible Chrome/Edge CDP: Settings → Browser engine `auto` (Obscura first, Chrome fallback, fallback shown in chat) / `obscura` / `chrome`.
+- **One-click download** Obscura v0.2.9 Windows build (`obscura-x86_64-windows.zip`, 69.5 MB, exe+worker+DLLs together), SHA256 pinned + verified, traversal-safe unzip to app-data; auto-detect beside exe / app-data / PATH / user path; version + status shown.
+- **Wired over MCP stdio** (not CDP): stateful tabs/cookies/click/fill, 38 typed tools, local pipe only. Agent tools: navigate, snapshot, markdown, links, click, fill/type, evaluate, screenshot, PDF, cookies, tabs, scroll, key, back/forward/reload — approvals/sandbox unchanged, password/card/OTP never typed on either engine.
+- **UI**: engine selector, binary status/version, download/update, stealth toggle, proxy field, Test engine (real example.com fetch + timing).
+- **Honest limits**: verified fast on light pages (1–4s); heavy pages can be slow/partial (YouTube ~30s partial, Wikipedia screenshot 42s in testing) — Chrome fallback stays.
+- Apache-2.0 attribution in NOTICE/README/About. Auto-update preserved. CI trimmed to protect Actions minutes (release run only).
+
 ## v7.0.0 — Million-dollar UI/design
 - **Design System v7** ([design/DESIGN-v7.md](design/DESIGN-v7.md)): deeper slate tokens, concentric radius 8–16, soft elevation shadows, refined type scale, WCAG AA contrast measured (text 18.1:1, muted 8.5:1, faint 5.2:1).
 - **Custom icon set**: 34 stroke glyphs drawn as Slint Paths (modes, models, dashboard, commands, send/mic/attach, approval shield…), icon+label buttons, no emoji.

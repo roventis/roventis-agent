@@ -297,3 +297,29 @@ Exe 11MB, zip 6.2MB (CI artifact, dist/). Release v2.0.0 via tag workflow.
 - License warning stands: Tencent Community License, commercial OK
   outside EU/UK/South Korea (India OK), >1M MAU separate license.
 - Windows launch / pet / hotkey / voice on user PC: NOT TESTED.
+
+## v8.0.0 — Obscura headless browser engine (2026-12-26)
+- Engine option auto/obscura/chrome in Settings; Obscura via MCP stdio
+  (stateful tabs/cookies/click/fill, local pipe, no port) — chosen over
+  CDP serve. Tools: navigate/snapshot/markdown/links/click/fill/type/
+  evaluate/screenshot/PDF/cookies/tabs/scroll/key/nav, approvals +
+  sandbox + password/card/OTP refusal on both engines, Chrome fallback
+  announced in chat/log.
+- One-click download v0.2.9 Windows zip 72,908,826 B, SHA256 pinned
+  3f0b77…54e9 verified before traversal-safe unzip (exe+worker+DLLs
+  together in app-data/obscura). Auto-detect user path/beside exe/
+  app-data/PATH, version shown, stealth + proxy, Test = real fetch+timing.
+- Honest limits: light pages 1-4s verified; YouTube ~30s partial,
+  Wikipedia screenshot 42s — not oversold, fallback stays.
+- Skills: browser-automation, browser-use, ghost-qa, agency-desktop-app-
+  engineer, design-system, securing-agentic-ai-tool-invocation,
+  agent-sandbox, tool-design, github-release-assistant/management,
+  rust/rust-review.
+- CI minimal: push/PR CI disabled (manual only), single tag Release run
+  (test+build) to protect Actions minutes (196 left till 2027-01-01).
+- Windows launch NOT TESTED.
+- Redesign merged same v8: Theme global tokens, advanced options,
+  animations, i18n EN/HI/KN/PT, TS/JS orb + HTML/CSS preview, optional
+  Python plugin bridge. Skills added: ui-design-system, antigravity-
+  design-expert, framer-motion, motion-designer, i18n-localization,
+  agency-internationalization-engineer, python-project-structure.

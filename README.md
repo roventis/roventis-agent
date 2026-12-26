@@ -1,6 +1,6 @@
 # Roventis Agent
 
-### One lightweight native Rust AI agent for Windows — million-dollar UI, local brain, easy model picker, auto-update.
+### One lightweight native Rust AI agent for Windows — million-dollar UI, local brain, easy model picker, Obscura headless browser, auto-update.
 
 [![CI](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/roventis/roventis-agent)](https://github.com/roventis/roventis-agent/releases/latest)
@@ -17,6 +17,8 @@ Chat, computer control, coding, real browser clicking, Pilot master control and 
 
 ![Roventis Agent v7 dashboard](screenshots/v7-dashboard.png)
 
+![Browser engine settings — Obscura](screenshots/v8-browser-settings.png)
+
 ## Install (3 steps)
 1. Download `roventis-agent.zip` from [Releases](https://github.com/roventis/roventis-agent/releases/latest) and extract.
 2. Run `RoventisAgent.exe` (unsigned: SmartScreen → More info → Run anyway).
@@ -25,9 +27,10 @@ Chat, computer control, coding, real browser clicking, Pilot master control and 
 ## Features
 | Area | What you get |
 |---|---|
-| **Design System v7** | Custom stroke icon set, logo mark + exe icon, concentric radius, soft shadows, hover/pressed everywhere, typing indicator, WCAG AA text — see [design/DESIGN-v7.md](design/DESIGN-v7.md) |
+| **Design System v8** | Theme variants + accents, density/font/sidebar-collapse/orb-style/performance advanced options, animations everywhere (reduced-motion respected), UI labels EN/Hindi/Kannada/Portuguese — see [design/DESIGN-v8.md](design/DESIGN-v8.md) · [languages](docs/ARCHITECTURE-LANGUAGES.md) |
 | **Easy model selection** | Auto-scan PC + pendrive for `.gguf`, fit badge for 16 GB + RTX 3050, search, one-click select, download catalog, presets, profiles, unload |
 | **Auto-update** | Startup check, banner + changelog, one-click download, SHA256 verify, apply on restart, rollback |
+| **Browser engines** | **Obscura** headless (Apache-2.0, MCP, stealth/proxy, markdown/links/eval/screenshot/PDF/cookies/tabs) + visible Chrome/Edge CDP fallback — auto/obscura/chrome in Settings · [docs/BROWSER-OBSCURA.md](docs/BROWSER-OBSCURA.md) |
 | Modes | Chat · Computer · Coding · Browser (real clicking) · Pilot · Multi-Agent |
 | Voice | Wake word, evil TTS, push-to-talk, routines, timers, news, PC care |
 | Memory + skills | Local memory brain, SKILL.md skills, prompt templates, doc search |

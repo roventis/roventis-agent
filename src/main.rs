@@ -16,6 +16,19 @@ import { LineEdit, TextEdit, ComboBox, ListView, ScrollView, Palette } from "std
 
 export struct ChatMsg { role: string, text: string }
 
+// ===== Design System v8 — theme tokens (Rust: src/appearance.rs) =====
+export global Theme {
+    in-out property <color> accent: #E5484D;
+    in-out property <color> accent-hover: #F2555A;
+    in-out property <color> bg: #08090D;
+    in-out property <color> surface: #0F1117;
+    in-out property <color> raised: #161923;
+    in-out property <duration> anim: 200ms;
+    in-out property <bool> compact: false;
+    in-out property <bool> perf: false;
+    in-out property <string> orb-style: "classic";
+}
+
 // ===== Roventis Design System v7 — million-dollar desktop polish =====
 // Tokens: bg #08090D · surface #0F1117 · raised #161923 · overlay #1C202E
 // border #252B3A · hairline #FFFFFF14 · text #F2F4F8 · muted #A6AEC2 · faint #7D8699
@@ -91,7 +104,7 @@ component LogoMark inherits Rectangle {
     Rectangle {
         width: parent.width * 0.34; height: self.width;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-        border-radius: self.width / 2; background: #E5484D;
+        border-radius: self.width / 2; background: Theme.accent;
         Rectangle {
             width: parent.width * 0.42; height: self.width;
             x: parent.width * 0.16; y: parent.height * 0.12;
@@ -114,11 +127,11 @@ component GlassBtn inherits Rectangle {
     callback clicked();
     height: 36px; border-radius: 9px;
     background: !root.enabled ? #12151F
-        : root.primary ? (ta.pressed ? #C93A40 : ta.has-hover ? #F2555A : #E5484D)
+        : root.primary ? (ta.pressed ? Theme.accent : ta.has-hover ? Theme.accent-hover : Theme.accent)
         : root.danger ? (ta.pressed ? #46222A : ta.has-hover ? #3A1D22 : #2A171C)
         : ta.pressed ? #12151F : ta.has-hover ? #202635 : #161923;
     border-width: 1px;
-    border-color: root.primary ? #F2555A66 : root.danger ? #5C2B33 : ta.has-hover ? #333C52 : #252B3A;
+    border-color: root.primary ? Theme.accent-hover : root.danger ? #5C2B33 : ta.has-hover ? #333C52 : #252B3A;
     drop-shadow-blur: root.primary && root.enabled ? 14px : 0px;
     drop-shadow-color: #E5484D40; drop-shadow-offset-y: 3px;
     animate background, border-color { duration: 120ms; easing: ease-out; }
@@ -156,8 +169,8 @@ component Switch inherits HorizontalLayout {
     spacing: 10px; height: 28px;
     Rectangle {
         width: 40px; height: 22px; y: 3px; border-radius: 11px;
-        background: root.checked ? (ta.has-hover ? #F2555A : #E5484D) : (ta.has-hover ? #333C52 : #252B3A);
-        border-width: 1px; border-color: root.checked ? #F2555A66 : #333C52;
+        background: root.checked ? (ta.has-hover ? Theme.accent-hover : Theme.accent) : (ta.has-hover ? #333C52 : #252B3A);
+        border-width: 1px; border-color: root.checked ? Theme.accent-hover : #333C52;
         animate background { duration: 150ms; easing: ease-out; }
         Rectangle {
             width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF;
@@ -184,14 +197,14 @@ component Pill inherits Rectangle {
     animate background, border-color { duration: 120ms; easing: ease-out; }
     if root.active: Rectangle {
         x: 10px; y: parent.height - 3px; width: parent.width - 20px; height: 2px;
-        border-radius: 1px; background: #E5484D;
+        border-radius: 1px; background: Theme.accent;
     }
     HorizontalLayout {
         padding-left: root.compact ? 7px : 9px; padding-right: root.compact ? 7px : 9px;
         spacing: 6px; alignment: center;
         if root.icon != "": VerticalLayout { alignment: center;
             Icon { name: root.icon; width: 14px; height: 14px;
-                   tint: root.active ? #F2555A : #7D8699; } }
+                   tint: root.active ? Theme.accent-hover : #7D8699; } }
         Text { text: root.label; color: root.active ? #FFFFFF : #A6AEC2;
                font-size: root.compact ? 11px : 13px;
                font-weight: root.active ? 600 : 500; vertical-alignment: center; }
@@ -230,7 +243,7 @@ component ModalHeader inherits HorizontalLayout {
     Rectangle {
         width: 40px; height: 40px; border-radius: 11px;
         background: #2A171C; border-width: 1px; border-color: #5C2B33;
-        Icon { name: root.icon; width: 19px; height: 19px; tint: #F2555A;
+        Icon { name: root.icon; width: 19px; height: 19px; tint: Theme.accent-hover;
                x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2; }
     }
     VerticalLayout {
@@ -284,7 +297,7 @@ component NeuralOrb inherits Rectangle {
     property <length> orb-r: Math.min(root.width, root.height) / 2 * root.radius-f;
     Timer {
         interval: 50ms;
-        running: !root.reduced;
+        running: !root.reduced && !Theme.perf;
         triggered => { root.phase = Math.mod(root.phase + root.speed, 360); }
     }
     // halo ring (eases between state radii)
@@ -304,14 +317,22 @@ component NeuralOrb inherits Rectangle {
         animate width, height, x, y { duration: 350ms; easing: ease-out; }
         animate background { duration: 300ms; easing: ease-out; }
     }
-    // outer dust ring, clockwise
+    // rings style: extra orbit ring
+    if Theme.orb-style == "rings": Rectangle {
+        width: root.orb-r * 2.45; height: self.width;
+        x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+        border-radius: self.width / 2; background: transparent;
+        border-width: 1px; border-color: root.core.with-alpha(0.16);
+        animate width, height, x, y { duration: 350ms; easing: ease-out; }
+    }
+    // outer dust ring, clockwise (hidden in minimal style)
     for i in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]: Rectangle {
         property <length> rr: root.orb-r * (0.86 + 0.14 * Math.sin((root.phase * 2 + i * 40) * 1deg));
         width: 3px + Math.mod(i, 3) * 1.5px; height: self.width;
         border-radius: self.width / 2;
         x: parent.width / 2 + rr * Math.cos((root.phase + i * 15) * 1deg) - self.width / 2;
         y: parent.height / 2 + rr * Math.sin((root.phase + i * 15) * 1deg) - self.height / 2;
-        background: root.core.with-alpha(0.45 + 0.09 * Math.mod(i, 5));
+        background: Theme.orb-style == "minimal" ? transparent : root.core.with-alpha(0.45 + 0.09 * Math.mod(i, 5));
     }
     // inner dust ring, counter-rotating
     for i in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]: Rectangle {
@@ -320,7 +341,7 @@ component NeuralOrb inherits Rectangle {
         border-radius: self.width / 2;
         x: parent.width / 2 + rr * Math.cos((-root.phase * 0.7 + i * 30) * 1deg) - self.width / 2;
         y: parent.height / 2 + rr * Math.sin((-root.phase * 0.7 + i * 30) * 1deg) - self.height / 2;
-        background: root.core.with-alpha(0.65);
+        background: Theme.orb-style == "minimal" ? transparent : root.core.with-alpha(0.65);
     }
     // core
     Rectangle {
@@ -352,8 +373,9 @@ export component AppWindow inherits Window {
     }
     preferred-width: 1440px; preferred-height: 860px;
     min-width: 1180px; min-height: 700px;
-    background: #08090D;
-    default-font-size: 13px;
+    background: Theme.bg;
+    animate background { duration: Theme.anim; easing: ease-out; }
+    default-font-size: root.font-px;
     default-font-family: "Segoe UI";
     in-out property <[ChatMsg]> messages;
     in-out property <[string]> sessions;
@@ -491,18 +513,50 @@ export component AppWindow inherits Window {
     callback model-unload();
     callback model-test();
     callback template-pick(int);
+    // v8 Obscura browser engine
+    in-out property <string> browser-engine: "auto";
+    in-out property <string> obscura-path: "";
+    in-out property <bool> obscura-stealth: false;
+    in-out property <string> obscura-proxy: "";
+    in-out property <string> obscura-status: "";
+    callback obscura-download();
+    callback obscura-test();
+    callback obscura-refresh();
+    // v8 appearance / advanced options + i18n labels
+    in-out property <string> theme-variant: "midnight";
+    in-out property <string> accent-name: "crimson";
+    in-out property <string> density: "comfortable";
+    in-out property <string> font-size-name: "medium";
+    in-out property <length> font-px: 13px;
+    in-out property <string> anim-speed: "normal";
+    in-out property <bool> sidebar-collapsed: false;
+    in-out property <string> orb-style-name: "classic";
+    in-out property <bool> performance-mode: false;
+    in-out property <string> ui-language: "en";
+    in-out property <string> lbl-new-chat: "New chat";
+    in-out property <string> lbl-send: "Send";
+    in-out property <string> lbl-settings: "Settings";
+    in-out property <string> lbl-models: "Models";
+    in-out property <string> lbl-dashboard: "Dashboard";
+    in-out property <string> lbl-commands: "Commands";
+    in-out property <string> lbl-help: "Help";
+    in-out property <string> lbl-search: "Search sessions…";
+    callback appearance-picked();
+    callback sidebar-toggled();
 
     HorizontalLayout {
         padding: 12px; spacing: 12px;
         // ---------- Sidebar ----------
         Rectangle {
-            width: 292px; border-radius: 16px; background: #0F1117;
+            width: root.sidebar-collapsed ? 96px : 292px; border-radius: 16px; background: Theme.surface;
+            animate width, background { duration: Theme.anim; easing: ease-out; } clip: true;
             border-width: 1px; border-color: #FFFFFF14;
             VerticalLayout {
                 padding: 12px; spacing: 6px;
                 // Classic HUD: neural orb (same 248x292 geometry as character).
                 if root.hud-mode == "classic": Rectangle {
-                    width: 248px; height: 292px; border-radius: 12px; clip: true;
+                    width: root.sidebar-collapsed ? 72px : 248px; height: root.sidebar-collapsed ? 150px : 292px;
+                    animate width, height { duration: Theme.anim; easing: ease-out; } border-radius: 12px; clip: true;
                     background: #0C0E14;
                     border-width: 1px; border-color: #E5484D55;
                     VerticalLayout {
@@ -521,7 +575,8 @@ export component AppWindow inherits Window {
                 }
                 // Character panel: WebView2 child view overlays this exact area on Windows.
                 if root.hud-mode != "classic": Rectangle {
-                    width: 248px; height: 292px; border-radius: 12px; clip: true;
+                    width: root.sidebar-collapsed ? 72px : 248px; height: root.sidebar-collapsed ? 150px : 292px;
+                    animate width, height { duration: Theme.anim; easing: ease-out; } border-radius: 12px; clip: true;
                     background: #0C0E14;
                     border-width: 1px; border-color: #E5484D55;
                     VerticalLayout {
@@ -535,8 +590,8 @@ export component AppWindow inherits Window {
                     }
                     TouchArea { clicked => { root.char-clicked(); } }
                 }
-                Rectangle {
-                    border-radius: 12px; background: #161923; border-width: 1px; border-color: #E5484D66;
+                if !root.sidebar-collapsed: Rectangle {
+                    border-radius: 12px; background: Theme.raised; border-width: 1px; border-color: Theme.accent;
                     VerticalLayout { padding: 8px;
                         Text { text: root.char-bubble; color: #F2F4F8; font-size: 12px; font-weight: 600;
                                wrap: word-wrap; horizontal-alignment: center; } }
@@ -553,7 +608,7 @@ export component AppWindow inherits Window {
                                color: #7D8699; font-size: 11px; }
                     }
                 }
-                HorizontalLayout { spacing: 4px;
+                if !root.sidebar-collapsed: HorizontalLayout { spacing: 4px;
                     Text { text: "Effort"; color: #7D8699; font-size: 11px;
                            font-weight: 700; vertical-alignment: center; }
                     for e in ["easy", "normal", "hard"]: Pill {
@@ -565,7 +620,7 @@ export component AppWindow inherits Window {
                 HorizontalLayout {
                     spacing: 10px;
                     LogoMark { size: 38px; }
-                    VerticalLayout {
+                    if !root.sidebar-collapsed: VerticalLayout {
                         alignment: center; spacing: 0px;
                         Text { text: "Roventis Agent"; color: #F2F4F8; font-size: 16px; font-weight: 700; }
                         Text { text: root.busy ? "Vex is working…" : "Local · private · Rust";
@@ -577,13 +632,13 @@ export component AppWindow inherits Window {
                         drop-shadow-blur: 6px; drop-shadow-color: root.busy ? #E8A33D66 : #3FB68B66;
                         animate background { duration: 200ms; } }
                 }
-                GlassBtn { label: "New chat"; icon: "plus"; primary: true; clicked => { root.new-chat(); } }
-                LineEdit { text <=> root.session-query; placeholder-text: "Search sessions…";
+                GlassBtn { label: root.sidebar-collapsed ? "" : root.lbl-new-chat; icon: "plus"; primary: true; clicked => { root.new-chat(); } }
+                if !root.sidebar-collapsed: LineEdit { text <=> root.session-query; placeholder-text: root.lbl-search;
                            edited(t) => { root.session-search(t); } }
-                HorizontalLayout { spacing: 4px;
+                if !root.sidebar-collapsed: HorizontalLayout { spacing: 4px;
                     for sk in ["crimson", "violet", "emerald", "gold", "frost"]: Pill {
                         label: sk; active: false; compact: true; clicked => { root.vex-skin(sk); } } }
-                HorizontalLayout { spacing: 4px;
+                if !root.sidebar-collapsed: HorizontalLayout { spacing: 4px;
                     for em in ["wave", "laugh", "angry", "celebrate", "sleep"]: Pill {
                         label: em; active: false; compact: true; clicked => { root.vex-emote(em); } } }
                 ListView {
@@ -609,16 +664,16 @@ export component AppWindow inherits Window {
                     }
                 }
                 Divider { }
-                Switch { label: "Speak answers (TTS)"; checked <=> root.tts;
+                if !root.sidebar-collapsed: Switch { label: "Speak answers (TTS)"; checked <=> root.tts;
                          toggled(v) => { root.tts-toggled(v); } }
-                Switch { label: "Wake word: Roventis"; checked <=> root.wake;
+                if !root.sidebar-collapsed: Switch { label: "Wake word: Roventis"; checked <=> root.wake;
                          toggled(v) => { root.wake-toggled(v); } }
-                Switch { label: "Desktop pet Vex"; checked <=> root.pet-enabled;
+                if !root.sidebar-collapsed: Switch { label: "Desktop pet Vex"; checked <=> root.pet-enabled;
                          toggled(v) => { root.pet-toggled(v); } }
                 HorizontalLayout {
                     spacing: 8px;
-                    GlassBtn { label: "Delete"; icon: "trash"; danger: true; horizontal-stretch: 1; clicked => { root.delete-chat(); } }
-                    GlassBtn { label: "Settings"; icon: "settings"; horizontal-stretch: 1;
+                    GlassBtn { label: root.sidebar-collapsed ? "" : "Delete"; icon: "trash"; danger: true; horizontal-stretch: 1; clicked => { root.delete-chat(); } }
+                    GlassBtn { label: root.sidebar-collapsed ? "" : root.lbl-settings; icon: "settings"; horizontal-stretch: 1;
                                clicked => { root.show-settings = true; } }
                 }
             }
@@ -638,10 +693,11 @@ export component AppWindow inherits Window {
                     clicked => { root.mode = m; root.mode-changed(m); }
                 }
                 Rectangle { horizontal-stretch: 1; }
-                GlassBtn { label: "Models"; icon: "cube"; width: 100px; primary: true; clicked => { root.show-models = true; root.models-refresh(""); } }
-                GlassBtn { label: "Dashboard"; icon: "grid"; width: 112px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
-                GlassBtn { label: "Commands"; icon: "command"; width: 112px; clicked => { root.show-palette = true; root.palette-filter(""); } }
-                GlassBtn { label: "Help"; icon: "help"; width: 76px; clicked => { root.show-help = true; } }
+                IconBtn { icon: "layers"; clicked => { root.sidebar-toggled(); } }
+                GlassBtn { label: root.lbl-models; icon: "cube"; width: 100px; primary: true; clicked => { root.show-models = true; root.models-refresh(""); } }
+                GlassBtn { label: root.lbl-dashboard; icon: "grid"; width: 112px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
+                GlassBtn { label: root.lbl-commands; icon: "command"; width: 112px; clicked => { root.show-palette = true; root.palette-filter(""); } }
+                GlassBtn { label: root.lbl-help; icon: "help"; width: 76px; clicked => { root.show-help = true; } }
                 GlassBtn { label: "Screen"; icon: "eye"; width: 88px; clicked => { root.screen(); } }
                 }
             }
@@ -800,7 +856,7 @@ export component AppWindow inherits Window {
                     }
                     VerticalLayout {
                         spacing: 6px;
-                        GlassBtn { label: "Send"; icon: "send"; primary: true; width: 126px; enabled: !root.busy;
+                        GlassBtn { label: root.lbl-send; icon: "send"; primary: true; width: 126px; enabled: !root.busy;
                                    clicked => { root.send(); } }
                         HorizontalLayout {
                             spacing: 6px;
@@ -826,7 +882,7 @@ export component AppWindow inherits Window {
                        font-size: 11px; font-weight: 600; vertical-alignment: center; }
                 Text { text: root.status; color: #7D8699; font-size: 11px; overflow: elide;
                        vertical-alignment: center; horizontal-stretch: 1; }
-                Badge { label: "v7.0.0"; }
+                Badge { label: "v8.0.0"; }
                 Badge { label: "Local only"; icon: "shield"; }
             }
         }
@@ -835,7 +891,11 @@ export component AppWindow inherits Window {
     if root.show-settings: Rectangle {
         background: #05070BD9;
         Rectangle {
-            width: 680px; height: 660px; x: (parent.width - self.width) / 2;
+            property <float> enter: 0;
+            Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
+            opacity: enter;
+            animate opacity { duration: Theme.anim; easing: ease-out; }
+            width: 800px; height: 700px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #7C6CF055; border-width: 1px;
             ScrollView {
@@ -844,6 +904,74 @@ export component AppWindow inherits Window {
                     ModalHeader { icon: "settings"; title: "Settings";
                                   subtitle: "Model, voice, memory, desktop, safety, updates";
                                   close => { root.show-settings = false; } }
+                    SectionLabel { text: "APPEARANCE + ANIMATION (v8 — applies live, Save persists)"; }
+                    HorizontalLayout { spacing: 8px;
+                        VerticalLayout { spacing: 4px; horizontal-stretch: 1;
+                            FieldLabel { text: "Theme"; }
+                            ComboBox { model: ["midnight", "graphite", "abyss", "ember"];
+                                       current-value <=> root.theme-variant;
+                                       selected(v) => { root.appearance-picked(); } } }
+                        VerticalLayout { spacing: 4px; horizontal-stretch: 1;
+                            FieldLabel { text: "Accent"; }
+                            ComboBox { model: ["crimson", "violet", "emerald", "gold", "frost"];
+                                       current-value <=> root.accent-name;
+                                       selected(v) => { root.appearance-picked(); } } }
+                        VerticalLayout { spacing: 4px; horizontal-stretch: 1;
+                            FieldLabel { text: "Density"; }
+                            ComboBox { model: ["comfortable", "compact"];
+                                       current-value <=> root.density;
+                                       selected(v) => { root.appearance-picked(); } } }
+                    }
+                    HorizontalLayout { spacing: 8px;
+                        VerticalLayout { spacing: 4px; horizontal-stretch: 1;
+                            FieldLabel { text: "Font size"; }
+                            ComboBox { model: ["small", "medium", "large"];
+                                       current-value <=> root.font-size-name;
+                                       selected(v) => { root.appearance-picked(); } } }
+                        VerticalLayout { spacing: 4px; horizontal-stretch: 1;
+                            FieldLabel { text: "Animation speed"; }
+                            ComboBox { model: ["off", "reduced", "normal", "lively"];
+                                       current-value <=> root.anim-speed;
+                                       selected(v) => { root.appearance-picked(); } } }
+                        VerticalLayout { spacing: 4px; horizontal-stretch: 1;
+                            FieldLabel { text: "Orb style"; }
+                            ComboBox { model: ["classic", "rings", "minimal"];
+                                       current-value <=> root.orb-style-name;
+                                       selected(v) => { root.appearance-picked(); } } }
+                        VerticalLayout { spacing: 4px; horizontal-stretch: 1;
+                            FieldLabel { text: "UI language"; }
+                            ComboBox { model: ["en", "hi", "kn", "pt"];
+                                       current-value <=> root.ui-language;
+                                       selected(v) => { root.appearance-picked(); } } }
+                    }
+                    HorizontalLayout { spacing: 14px;
+                        Switch { label: "Collapse sidebar"; checked <=> root.sidebar-collapsed;
+                                 toggled(v) => { root.appearance-picked(); } }
+                        Switch { label: "Performance mode (calm orb, no motion)"; checked <=> root.performance-mode;
+                                 toggled(v) => { root.appearance-picked(); } }
+                    }
+                    Text { text: "Languages: Rust core + Slint UI · JS/TS orb/character panel · HTML/CSS preview · optional Python plugins (workspace/plugins, only if you have Python). UI labels EN/Hindi/Kannada/Portuguese. Reduced-motion always wins.";
+                           color: #7D8699; font-size: 11px; wrap: word-wrap; }
+                    SectionLabel { text: "BROWSER ENGINE — OBSCURA HEADLESS (Apache-2.0)"; }
+                    FieldLabel { text: "Engine: auto = Obscura first, visible Chrome/Edge fallback · obscura = headless first · chrome = visible only"; }
+                    ComboBox { model: ["auto", "obscura", "chrome"];
+                               current-value <=> root.browser-engine; }
+                    Text { text: root.obscura-status; color: #A79DF5; font-size: 12px; wrap: word-wrap; }
+                    FieldLabel { text: "Obscura binary path (blank = auto-detect beside exe / app-data / PATH)"; }
+                    LineEdit { text <=> root.obscura-path; placeholder-text: "C:/tools/obscura/obscura.exe"; }
+                    HorizontalLayout { spacing: 10px;
+                        Switch { label: "Stealth fingerprint"; checked <=> root.obscura-stealth; toggled(v) => { } }
+                        LineEdit { text <=> root.obscura-proxy; horizontal-stretch: 1;
+                                   placeholder-text: "Proxy (optional) http://127.0.0.1:8080"; }
+                    }
+                    HorizontalLayout { spacing: 10px;
+                        GlassBtn { label: "Download Obscura 69.5 MB"; primary: true; width: 230px;
+                                   clicked => { root.obscura-download(); } }
+                        GlassBtn { label: "Test engine"; width: 130px; clicked => { root.obscura-test(); } }
+                        GlassBtn { label: "Refresh status"; width: 150px; clicked => { root.obscura-refresh(); } }
+                    }
+                    Text { text: "Fast on light pages (1-4s verified). Heavy pages can be slow/partial — fallback to Chrome is automatic and shown in chat. Passwords/cards/OTP are never typed, on either engine. Save settings to apply engine/path/stealth/proxy.";
+                           color: #7D8699; font-size: 11px; wrap: word-wrap; }
                     SectionLabel { text: "MODEL"; }
                     GlassBtn { label: "One-click model setup…"; primary: true;
                                clicked => { root.show-settings = false; root.show-setup = true; root.setup-detect(); } }
@@ -941,7 +1069,10 @@ export component AppWindow inherits Window {
         }
     }
     if root.toast != "": Rectangle {
-        x: (parent.width - 440px) / 2; y: 18px; width: 440px; height: 46px;
+        property <float> enter: 0;
+        Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
+        opacity: enter; animate opacity, y { duration: Theme.anim; easing: ease-out; }
+        x: (parent.width - 440px) / 2; y: 6px + enter * 12px; width: 440px; height: 46px;
         background: #1C202E; border-radius: 12px; border-width: 1px; border-color: #3A435E;
         drop-shadow-blur: 28px; drop-shadow-color: #00000077; drop-shadow-offset-y: 8px;
         HorizontalLayout { padding-left: 14px; padding-right: 14px; spacing: 9px; alignment: center;
@@ -955,6 +1086,10 @@ export component AppWindow inherits Window {
     if root.show-dashboard: Rectangle {
         background: #05070BD9;
         Rectangle {
+            property <float> enter: 0;
+            Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
+            opacity: enter;
+            animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 860px; height: 680px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D66; border-width: 1px;
@@ -1004,6 +1139,10 @@ export component AppWindow inherits Window {
     if root.show-models: Rectangle {
         background: #05070BD9;
         Rectangle {
+            property <float> enter: 0;
+            Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
+            opacity: enter;
+            animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 900px; height: 700px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D66; border-width: 1px;
@@ -1063,6 +1202,10 @@ export component AppWindow inherits Window {
     if root.show-palette: Rectangle {
         background: #05070BB3;
         Rectangle {
+            property <float> enter: 0;
+            Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
+            opacity: enter;
+            animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 560px; height: 480px; x: (parent.width - self.width) / 2; y: 90px;
             background: #161923; border-radius: 16px; border-color: #7C6CF066; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-width: 1px;
             VerticalLayout { padding: 16px; spacing: 10px;
@@ -1096,6 +1239,10 @@ export component AppWindow inherits Window {
     if root.show-help: Rectangle {
         background: #05070BD9;
         Rectangle {
+            property <float> enter: 0;
+            Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
+            opacity: enter;
+            animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 560px; height: 520px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #7C6CF055; border-width: 1px;
@@ -1112,6 +1259,10 @@ export component AppWindow inherits Window {
     if root.show-onboard: Rectangle {
         background: #05070BE6;
         Rectangle {
+            property <float> enter: 0;
+            Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
+            opacity: enter;
+            animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 620px; height: 480px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D88; border-width: 1px;
@@ -1238,6 +1389,45 @@ fn mode_key(label: &str) -> &'static str {
         .find(|m| m.label == label)
         .map(|m| m.key)
         .unwrap_or("chat")
+}
+
+/// v8: push appearance config into Slint Theme global + i18n labels (live).
+fn apply_appearance(ui: &AppWindow, cfg: &Config) {
+    let t = roventis_agent::appearance::theme_tokens(&cfg.theme_variant, &cfg.accent);
+    let theme = ui.global::<Theme>();
+    let c = |rgb: (u8, u8, u8)| slint::Color::from_rgb_u8(rgb.0, rgb.1, rgb.2);
+    theme.set_accent(c(t.accent));
+    theme.set_accent_hover(c(t.accent_hover));
+    theme.set_bg(c(t.bg));
+    theme.set_surface(c(t.surface));
+    theme.set_raised(c(t.raised));
+    theme.set_anim(roventis_agent::appearance::anim_ms(
+        &cfg.anim_speed,
+        cfg.reduced_motion,
+        cfg.performance_mode,
+    ) as i64);
+    theme.set_compact(cfg.density == "compact");
+    theme.set_perf(cfg.performance_mode);
+    theme.set_orb_style(cfg.orb_style.clone().into());
+    ui.set_theme_variant(cfg.theme_variant.clone().into());
+    ui.set_accent_name(cfg.accent.clone().into());
+    ui.set_density(cfg.density.clone().into());
+    ui.set_font_size_name(cfg.font_size.clone().into());
+    ui.set_font_px(roventis_agent::appearance::font_px(&cfg.font_size));
+    ui.set_anim_speed(cfg.anim_speed.clone().into());
+    ui.set_sidebar_collapsed(cfg.sidebar_collapsed);
+    ui.set_orb_style_name(cfg.orb_style.clone().into());
+    ui.set_performance_mode(cfg.performance_mode);
+    ui.set_ui_language(cfg.ui_language.clone().into());
+    let l = |k: &str| roventis_agent::appearance::label(&cfg.ui_language, k);
+    ui.set_lbl_new_chat(l("new_chat").into());
+    ui.set_lbl_send(l("send").into());
+    ui.set_lbl_settings(l("settings").into());
+    ui.set_lbl_models(l("models").into());
+    ui.set_lbl_dashboard(l("dashboard").into());
+    ui.set_lbl_commands(l("commands").into());
+    ui.set_lbl_help(l("help").into());
+    ui.set_lbl_search(l("search_sessions").into());
 }
 
 fn refresh_models(ui: &AppWindow, st: &mut State, query: &str) {
@@ -1719,7 +1909,7 @@ fn main() -> Result<(), slint::PlatformError> {
     }
     // Screenshot/QA hook: ROVENTIS_SCREEN=settings|dashboard|palette|help|onboard
     match std::env::var("ROVENTIS_SCREEN").as_deref() {
-        Ok("settings") => ui.set_show_settings(true),
+        Ok("settings") | Ok("browser") => ui.set_show_settings(true),
         Ok("dashboard") => ui.set_show_dashboard(true),
         Ok("palette") => ui.set_show_palette(true),
         Ok("help") => ui.set_show_help(true),
@@ -1757,6 +1947,12 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_effort(cfg.effort.clone().into());
     ui.set_language(cfg.language.clone().into());
     ui.set_hud_mode(cfg.hud_mode.clone().into());
+    ui.set_browser_engine(cfg.browser_engine.clone().into());
+    ui.set_obscura_path(cfg.obscura_path.clone().into());
+    ui.set_obscura_stealth(cfg.obscura_stealth);
+    ui.set_obscura_proxy(cfg.obscura_proxy.clone().into());
+    ui.set_obscura_status(roventis_agent::obscura::status_line(&cfg.obscura_path).into());
+    apply_appearance(&ui, &cfg);
     // Screenshot/QA hooks: ROVENTIS_HUD=classic|character, ROVENTIS_ORB=<state>
     if let Ok(hud) = std::env::var("ROVENTIS_HUD") {
         ui.set_hud_mode(hud.into());
@@ -2094,6 +2290,20 @@ fn main() -> Result<(), slint::PlatformError> {
         st.cfg.effort = ui.get_effort().to_string();
         st.cfg.language = ui.get_language().to_string();
         st.cfg.hud_mode = ui.get_hud_mode().to_string();
+        st.cfg.browser_engine = ui.get_browser_engine().to_string();
+        st.cfg.obscura_path = ui.get_obscura_path().to_string();
+        st.cfg.obscura_stealth = ui.get_obscura_stealth();
+        st.cfg.obscura_proxy = ui.get_obscura_proxy().to_string();
+        st.cfg.theme_variant = ui.get_theme_variant().to_string();
+        st.cfg.accent = ui.get_accent_name().to_string();
+        st.cfg.density = ui.get_density().to_string();
+        st.cfg.font_size = ui.get_font_size_name().to_string();
+        st.cfg.anim_speed = ui.get_anim_speed().to_string();
+        st.cfg.sidebar_collapsed = ui.get_sidebar_collapsed();
+        st.cfg.orb_style = ui.get_orb_style_name().to_string();
+        st.cfg.performance_mode = ui.get_performance_mode();
+        st.cfg.ui_language = ui.get_ui_language().to_string();
+        apply_appearance(ui, &st.cfg.clone());
         let errs = st.cfg.validate();
         if errs.is_empty() {
             let _ = st.cfg.save();
@@ -2128,6 +2338,98 @@ fn main() -> Result<(), slint::PlatformError> {
         });
     }
 
+    // ---------- v8 Obscura callbacks ----------
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_obscura_refresh(move || {
+            let ui = ui_weak.unwrap();
+            let path = ui.get_obscura_path().to_string();
+            ui.set_obscura_status(roventis_agent::obscura::status_line(&path).into());
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_obscura_test(move || {
+            let ui = ui_weak.unwrap();
+            let path_in = ui.get_obscura_path().to_string();
+            let stealth = ui.get_obscura_stealth();
+            let proxy = ui.get_obscura_proxy().to_string();
+            let Some(path) = roventis_agent::obscura::detect(&path_in) else {
+                ui.set_obscura_status("Obscura not installed — click Download Obscura first (69.5 MB, SHA256 verified). Chrome engine still works.".into());
+                return;
+            };
+            ui.set_obscura_status(format!("Testing {} — fetching example.com…", path.display()).into());
+            let ui_weak2 = ui.as_weak();
+            std::thread::spawn(move || {
+                let rt = tokio::runtime::Runtime::new().unwrap();
+                let r = rt.block_on(roventis_agent::obscura::test_fetch(&path, stealth, &proxy));
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_weak2.upgrade() {
+                        ui.set_obscura_status(match r { Ok(m) => m, Err(e) => format!("Obscura test FAIL: {e}") }.into());
+                    }
+                });
+            });
+        });
+    }
+    {
+        let ui_weak = ui.as_weak();
+        ui.on_obscura_download(move || {
+            let ui = ui_weak.unwrap();
+            ui.set_obscura_status("Downloading Obscura v0.2.9 Windows build (69.5 MB) from GitHub…".into());
+            let ui_weak2 = ui.as_weak();
+            std::thread::spawn(move || {
+                let rt = tokio::runtime::Runtime::new().unwrap();
+                let ui_weak3 = ui_weak2.clone();
+                let r = rt.block_on(roventis_agent::obscura::download_windows(move |done, total| {
+                    let ui_weak4 = ui_weak3.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = ui_weak4.upgrade() {
+                            ui.set_obscura_status(format!("Downloading Obscura: {:.1} / {:.1} MB",
+                                done as f64 / 1e6, total as f64 / 1e6).into());
+                        }
+                    });
+                }));
+                let _ = slint::invoke_from_event_loop(move || {
+                    if let Some(ui) = ui_weak2.upgrade() {
+                        match r {
+                            Ok(p) => {
+                                ui.set_obscura_path(p.display().to_string().into());
+                                ui.set_obscura_status(format!("Obscura installed + SHA256 verified: {} · {} — click Test engine, then Save.",
+                                    p.display(),
+                                    roventis_agent::obscura::version_of(&p).unwrap_or_default()).into());
+                            }
+                            Err(e) => ui.set_obscura_status(format!("Obscura download failed: {e}").into()),
+                        }
+                    }
+                });
+            });
+        });
+    }
+
+    wire0!(
+        on_appearance_picked,
+        |ui: &AppWindow, st: &mut State, _a: ()| {
+            st.cfg.theme_variant = ui.get_theme_variant().to_string();
+            st.cfg.accent = ui.get_accent_name().to_string();
+            st.cfg.density = ui.get_density().to_string();
+            st.cfg.font_size = ui.get_font_size_name().to_string();
+            st.cfg.anim_speed = ui.get_anim_speed().to_string();
+            st.cfg.sidebar_collapsed = ui.get_sidebar_collapsed();
+            st.cfg.orb_style = ui.get_orb_style_name().to_string();
+            st.cfg.performance_mode = ui.get_performance_mode();
+            st.cfg.ui_language = ui.get_ui_language().to_string();
+            let cfg = st.cfg.clone();
+            apply_appearance(ui, &cfg);
+            let _ = st.cfg.save();
+        }
+    );
+    wire0!(on_sidebar_toggled, |ui: &AppWindow,
+                                st: &mut State,
+                                _a: ()| {
+        st.cfg.sidebar_collapsed = !st.cfg.sidebar_collapsed;
+        ui.set_sidebar_collapsed(st.cfg.sidebar_collapsed);
+        let _ = st.cfg.save();
+    });
     // ---------- v3 detail callbacks ----------
     wire0!(on_dash_refresh, |ui: &AppWindow, st: &mut State, _a: ()| {
         ui.set_dash_text(dash_text(st).into());
