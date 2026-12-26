@@ -1,5 +1,12 @@
 # Changelog
 
+## v9.0.0 — Clean friendly redesign + fixed compact window + Restart
+- **Fixed size**: window locked 1280×800 (min=max), content fits, every screen screenshot-audited at 1280×800, modals inside.
+- **Themes**: daylight light theme, midnight/graphite/abyss/ember, auto (follows OS), theme gallery preview cards, accent swatches + custom `#RRGGBB` colour. All themes AA contrast-tested.
+- **Clean/friendly**: character options collapsible in sidebar, plain-language labels, bigger targets, 3-step welcome, Settings Simple/Advanced tabs, plain errors with a Fix step, subtle gradient-mesh backdrop.
+- **Restart button**: status bar + Settings; confirms when Vex is working; chats/settings kept. Separate Restart model runner.
+- All features/safeguards/Obscura/models/auto-update preserved. Windows launch NOT TESTED.
+
 ## v8.0.0 — Whole-software redesign + Obscura headless browser engine
 - **Design System v8** ([design/DESIGN-v8.md](design/DESIGN-v8.md)): theme variants midnight/graphite/abyss/ember, accents crimson/violet/emerald/gold/frost, density, font size, sidebar collapse, orb style classic/rings/minimal, performance mode — advanced options at top of Settings, apply live, persist on Save.
 - **Animations everywhere**: modal fade+rise, toast slide-in, sidebar width, orb physics/state easing, hover/pressed, progress, typing — opacity/transform only, speed off/reduced/normal/lively, reduced-motion always wins.

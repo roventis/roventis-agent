@@ -1,5 +1,27 @@
 # Roventis Agent — Progress
 
+## v9.0.0 Clean friendly redesign (2026-12-26)
+Fixed compact 1280x800 non-resizable window (min=max=preferred), sidebar
+248px/orb 204px/top-bar compact so nothing clips; 12 screenshots v9-*.png
+all exactly 1280x800 audited (main/light/empty/settings simple+advanced/
+onboard/restart/models/dashboard/palette/help/approval/update).
+Themes daylight/midnight/graphite/abyss/ember/auto + gallery cards +
+accent swatches + custom hex; tokens extended text/muted/faint/border/
+overlay/hover/light, AA tests all themes. Clean sidebar (Character options
+collapsible), plain labels, 40px targets, 3-step welcome, Settings
+Simple/Advanced tabs (advanced block gated), plain_error() Fix actions,
+gradient mesh backdrop, Palette light/dark sync. Restart app (status bar +
+Settings, confirm-if-busy modal, spawn new instance + exit, session kept)
++ Restart model runner separate. Tests 111 lib passed/1 ignored.
+Skills A-to-Z: ui-design-system, ui-ux-pro-max, radix-ui-design-system,
+dark-mode, dark-mode-converter, design-token-contrast, high-contrast,
+animated-focus, micro-interaction, framer-motion, motion-designer,
+motion-design, interaction-design, antigravity-design-expert, onboarding,
+design-states, design-theme-guide, obsidian-theme-designer,
+design-tokens-sync, mobile-friendly, agency-desktop-app-engineer,
+rust/rust-review, github-release-assistant/management.
+Windows launch NOT TESTED.
+
 ## v7.0.0 Million-dollar UI/design (2026-12-26)
 Design System v7 (design/DESIGN-v7.md + tokens.json): deeper slate
 bg #08090D/surface #0F1117/raised #161923, concentric radius 8-16,

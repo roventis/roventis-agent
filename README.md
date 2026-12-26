@@ -1,6 +1,6 @@
 # Roventis Agent
 
-### One lightweight native Rust AI agent for Windows — million-dollar UI, local brain, easy model picker, Obscura headless browser, auto-update.
+### One lightweight native Rust AI agent for Windows — clean friendly UI, local brain, easy model picker, Obscura headless browser, auto-update.
 
 [![CI](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/roventis/roventis-agent/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/roventis/roventis-agent)](https://github.com/roventis/roventis-agent/releases/latest)
@@ -11,11 +11,13 @@
 
 Chat, computer control, coding, real browser clicking, Pilot master control and multi-agent — powered by a **local** GGUF model you pick in one click. No cloud account, no Electron, no Ollama. Neural orb HUD, evil voice, memory brain, skills, desktop pet, Alt+Space summon.
 
-![Roventis Agent v7 main](screenshots/v7-main.png)
+![Roventis Agent v9 main](screenshots/v9-main.png)
 
-![Roventis Agent v7 model picker](screenshots/v7-models.png)
+![Roventis Agent v9 light theme](screenshots/v9-light.png)
 
-![Roventis Agent v7 dashboard](screenshots/v7-dashboard.png)
+![Roventis Agent v9 settings — theme gallery](screenshots/v9-settings-simple.png)
+
+![Roventis Agent v9 welcome](screenshots/v9-onboard.png)
 
 ![Browser engine settings — Obscura](screenshots/v8-browser-settings.png)
 
@@ -27,7 +29,7 @@ Chat, computer control, coding, real browser clicking, Pilot master control and 
 ## Features
 | Area | What you get |
 |---|---|
-| **Design System v8** | Theme variants + accents, density/font/sidebar-collapse/orb-style/performance advanced options, animations everywhere (reduced-motion respected), UI labels EN/Hindi/Kannada/Portuguese — see [design/DESIGN-v8.md](design/DESIGN-v8.md) · [languages](docs/ARCHITECTURE-LANGUAGES.md) |
+| **Design System v9** | Clean friendly UI, fixed compact 1280×800 window, light/dark/auto themes + gallery + custom accent colour, Simple/Advanced settings, 3-step welcome, Restart button — see [design/DESIGN-v9.md](design/DESIGN-v9.md) |
 | **Easy model selection** | Auto-scan PC + pendrive for `.gguf`, fit badge for 16 GB + RTX 3050, search, one-click select, download catalog, presets, profiles, unload |
 | **Auto-update** | Startup check, banner + changelog, one-click download, SHA256 verify, apply on restart, rollback |
 | **Browser engines** | **Obscura** headless (Apache-2.0, MCP, stealth/proxy, markdown/links/eval/screenshot/PDF/cookies/tabs) + visible Chrome/Edge CDP fallback — auto/obscura/chrome in Settings · [docs/BROWSER-OBSCURA.md](docs/BROWSER-OBSCURA.md) |

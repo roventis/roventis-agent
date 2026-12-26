@@ -23,6 +23,13 @@ export global Theme {
     in-out property <color> bg: #08090D;
     in-out property <color> surface: #0F1117;
     in-out property <color> raised: #161923;
+    in-out property <color> overlay: #1C202E;
+    in-out property <color> hover: #23293A;
+    in-out property <color> border: #2E3549;
+    in-out property <color> text: #F2F4F8;
+    in-out property <color> muted: #A6AEC2;
+    in-out property <color> faint: #878FA0;
+    in-out property <bool> light: false;
     in-out property <duration> anim: 200ms;
     in-out property <bool> compact: false;
     in-out property <bool> perf: false;
@@ -30,8 +37,8 @@ export global Theme {
 }
 
 // ===== Roventis Design System v7 — million-dollar desktop polish =====
-// Tokens: bg #08090D · surface #0F1117 · raised #161923 · overlay #1C202E
-// border #252B3A · hairline #FFFFFF14 · text #F2F4F8 · muted #A6AEC2 · faint #7D8699
+// Tokens: bg #08090D · surface Theme.surface · raised Theme.raised · overlay Theme.overlay
+// border Theme.border · hairline Theme.border · text Theme.text · muted Theme.muted · faint Theme.faint
 // accent #E5484D (primary/active only) · violet #7C6CF0 (rare) · success #3FB68B · warn #E8A33D
 // Radius 8/10/12/16 (concentric: outer = inner + padding) · 4pt spacing rhythm
 // Type 11/12/13/14/16/20/24/28, weights 400/600/700 · motion 120-220ms ease-out, press 0.96 feel
@@ -40,7 +47,7 @@ export global Theme {
 // Custom stroke icon set. One consistent grid/stroke for every glyph.
 component Icon inherits Rectangle {
     in property <string> name;
-    in property <color> tint: #A6AEC2;
+    in property <color> tint: Theme.muted;
     width: 16px; height: 16px;
     property <string> d:
         root.name == "chat" ? "M4 5h16v11H9l-5 4z"
@@ -93,8 +100,8 @@ component Icon inherits Rectangle {
 component LogoMark inherits Rectangle {
     in property <length> size: 36px;
     width: root.size; height: root.size; border-radius: root.size * 0.28;
-    background: @linear-gradient(135deg, #1C202E, #0C0E14);
-    border-width: 1px; border-color: #2E3549;
+    background: @linear-gradient(135deg, Theme.overlay, Theme.surface);
+    border-width: 1px; border-color: Theme.border;
     Rectangle {
         width: parent.width * 0.62; height: self.width;
         x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
@@ -125,13 +132,13 @@ component GlassBtn inherits Rectangle {
     in property <bool> danger: false;
     in property <bool> enabled: true;
     callback clicked();
-    height: 36px; border-radius: 9px;
-    background: !root.enabled ? #12151F
+    height: 40px; border-radius: 10px;
+    background: !root.enabled ? Theme.raised
         : root.primary ? (ta.pressed ? Theme.accent : ta.has-hover ? Theme.accent-hover : Theme.accent)
         : root.danger ? (ta.pressed ? #46222A : ta.has-hover ? #3A1D22 : #2A171C)
-        : ta.pressed ? #12151F : ta.has-hover ? #202635 : #161923;
+        : ta.pressed ? Theme.raised : ta.has-hover ? Theme.hover : Theme.raised;
     border-width: 1px;
-    border-color: root.primary ? Theme.accent-hover : root.danger ? #5C2B33 : ta.has-hover ? #333C52 : #252B3A;
+    border-color: root.primary ? Theme.accent-hover : root.danger ? #5C2B33 : ta.has-hover ? Theme.border : Theme.border;
     drop-shadow-blur: root.primary && root.enabled ? 14px : 0px;
     drop-shadow-color: #E5484D40; drop-shadow-offset-y: 3px;
     animate background, border-color { duration: 120ms; easing: ease-out; }
@@ -139,9 +146,9 @@ component GlassBtn inherits Rectangle {
         alignment: center; spacing: 7px;
         if root.icon != "": VerticalLayout { alignment: center;
             Icon { name: root.icon; width: 15px; height: 15px;
-                   tint: !root.enabled ? #7D8699 : root.primary ? #FFFFFF : root.danger ? #F08A8E : #A6AEC2; } }
+                   tint: !root.enabled ? Theme.faint : root.primary ? #FFFFFF : root.danger ? #F08A8E : Theme.muted; } }
         Text { text: root.label;
-               color: !root.enabled ? #7D8699 : root.primary ? #FFFFFF : root.danger ? #F08A8E : #F2F4F8;
+               color: !root.enabled ? Theme.faint : root.primary ? #FFFFFF : root.danger ? #F08A8E : Theme.text;
                font-size: 13px; font-weight: 600; vertical-alignment: center; }
     }
     ta := TouchArea { enabled: root.enabled; mouse-cursor: pointer;
@@ -152,13 +159,13 @@ component IconBtn inherits Rectangle {
     in property <string> icon;
     in property <bool> danger: false;
     callback clicked();
-    width: 32px; height: 32px; border-radius: 8px;
-    background: ta.pressed ? #12151F : ta.has-hover ? #202635 : transparent;
-    border-width: 1px; border-color: ta.has-hover ? #333C52 : transparent;
+    width: 38px; height: 38px; border-radius: 9px;
+    background: ta.pressed ? Theme.raised : ta.has-hover ? Theme.hover : transparent;
+    border-width: 1px; border-color: ta.has-hover ? Theme.border : transparent;
     animate background, border-color { duration: 120ms; easing: ease-out; }
     Icon { name: root.icon; width: 16px; height: 16px;
            x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
-           tint: root.danger && ta.has-hover ? #F08A8E : ta.has-hover ? #F2F4F8 : #A6AEC2; }
+           tint: root.danger && ta.has-hover ? #F08A8E : ta.has-hover ? Theme.text : Theme.muted; }
     ta := TouchArea { mouse-cursor: pointer; clicked => { root.clicked(); } }
 }
 
@@ -169,8 +176,8 @@ component Switch inherits HorizontalLayout {
     spacing: 10px; height: 28px;
     Rectangle {
         width: 40px; height: 22px; y: 3px; border-radius: 11px;
-        background: root.checked ? (ta.has-hover ? Theme.accent-hover : Theme.accent) : (ta.has-hover ? #333C52 : #252B3A);
-        border-width: 1px; border-color: root.checked ? Theme.accent-hover : #333C52;
+        background: root.checked ? (ta.has-hover ? Theme.accent-hover : Theme.accent) : (ta.has-hover ? Theme.border : Theme.border);
+        border-width: 1px; border-color: root.checked ? Theme.accent-hover : Theme.border;
         animate background { duration: 150ms; easing: ease-out; }
         Rectangle {
             width: 16px; height: 16px; border-radius: 8px; background: #FFFFFF;
@@ -181,7 +188,7 @@ component Switch inherits HorizontalLayout {
         ta := TouchArea { mouse-cursor: pointer;
             clicked => { root.checked = !root.checked; root.toggled(root.checked); } }
     }
-    Text { text: root.label; color: #F2F4F8; font-size: 13px; vertical-alignment: center; }
+    Text { text: root.label; color: Theme.text; font-size: 13px; vertical-alignment: center; }
 }
 
 component Pill inherits Rectangle {
@@ -190,10 +197,10 @@ component Pill inherits Rectangle {
     in property <bool> active;
     in property <bool> compact: false;
     callback clicked();
-    height: root.compact ? 28px : 34px; border-radius: 8px;
-    background: root.active ? #232936 : ta.pressed ? #12151F : ta.has-hover ? #1C202E : transparent;
+    height: root.compact ? 32px : 38px; border-radius: 8px;
+    background: root.active ? #232936 : ta.pressed ? Theme.raised : ta.has-hover ? Theme.overlay : transparent;
     border-width: 1px;
-    border-color: root.active ? #3A435E : ta.has-hover ? #252B3A : transparent;
+    border-color: root.active ? Theme.border : ta.has-hover ? Theme.border : transparent;
     animate background, border-color { duration: 120ms; easing: ease-out; }
     if root.active: Rectangle {
         x: 10px; y: parent.height - 3px; width: parent.width - 20px; height: 2px;
@@ -204,8 +211,8 @@ component Pill inherits Rectangle {
         spacing: 6px; alignment: center;
         if root.icon != "": VerticalLayout { alignment: center;
             Icon { name: root.icon; width: 14px; height: 14px;
-                   tint: root.active ? Theme.accent-hover : #7D8699; } }
-        Text { text: root.label; color: root.active ? #FFFFFF : #A6AEC2;
+                   tint: root.active ? Theme.accent-hover : Theme.faint; } }
+        Text { text: root.label; color: root.active ? #FFFFFF : Theme.muted;
                font-size: root.compact ? 11px : 13px;
                font-weight: root.active ? 600 : 500; vertical-alignment: center; }
     }
@@ -213,23 +220,23 @@ component Pill inherits Rectangle {
 }
 
 component SectionLabel inherits Text {
-    color: #7D8699; font-size: 11px; font-weight: 700; letter-spacing: 1.4px;
+    color: Theme.faint; font-size: 11px; font-weight: 700; letter-spacing: 1.4px;
 }
 component FieldLabel inherits Text {
-    color: #A6AEC2; font-size: 12px; font-weight: 600;
+    color: Theme.muted; font-size: 12px; font-weight: 600;
 }
 component Divider inherits Rectangle {
-    height: 1px; background: #FFFFFF14;
+    height: 1px; background: Theme.border;
 }
 component Badge inherits Rectangle {
     in property <string> label;
     in property <string> icon: "";
-    height: 22px; border-radius: 7px; background: #1C202E;
-    border-width: 1px; border-color: #252B3A;
+    height: 22px; border-radius: 7px; background: Theme.overlay;
+    border-width: 1px; border-color: Theme.border;
     HorizontalLayout { padding-left: 8px; padding-right: 8px; spacing: 5px;
         if root.icon != "": VerticalLayout { alignment: center;
             Icon { name: root.icon; width: 11px; height: 11px; tint: #3FB68B; } }
-        Text { text: root.label; color: #A6AEC2; font-size: 11px; font-weight: 600;
+        Text { text: root.label; color: Theme.muted; font-size: 11px; font-weight: 600;
                vertical-alignment: center; } }
 }
 
@@ -248,8 +255,8 @@ component ModalHeader inherits HorizontalLayout {
     }
     VerticalLayout {
         horizontal-stretch: 1; alignment: center; spacing: 1px;
-        Text { text: root.title; color: #F2F4F8; font-size: 19px; font-weight: 700; }
-        if root.subtitle != "": Text { text: root.subtitle; color: #7D8699; font-size: 12px;
+        Text { text: root.title; color: Theme.text; font-size: 19px; font-weight: 700; }
+        if root.subtitle != "": Text { text: root.subtitle; color: Theme.faint; font-size: 12px;
                                        overflow: elide; }
     }
     IconBtn { icon: "x"; clicked => { root.close(); } }
@@ -359,7 +366,7 @@ component NeuralOrb inherits Rectangle {
         }
     }
     if root.show-label: Text {
-        text: root.state; color: #A6AEC2; font-size: 11px; font-weight: 700;
+        text: root.state; color: Theme.muted; font-size: 11px; font-weight: 700;
         letter-spacing: 1.5px; horizontal-alignment: center;
         width: parent.width; y: parent.height - 22px;
     }
@@ -371,8 +378,11 @@ export component AppWindow inherits Window {
     init => {
         Palette.color-scheme = ColorScheme.dark;
     }
-    preferred-width: 1440px; preferred-height: 860px;
-    min-width: 1180px; min-height: 700px;
+    Timer { interval: 400ms; running: true;
+            triggered => { Palette.color-scheme = Theme.light ? ColorScheme.light : ColorScheme.dark; } }
+    preferred-width: 1280px; preferred-height: 800px;
+    min-width: 1280px; min-height: 800px;
+    max-width: 1280px; max-height: 800px;
     background: Theme.bg;
     animate background { duration: Theme.anim; easing: ease-out; }
     default-font-size: root.font-px;
@@ -543,41 +553,53 @@ export component AppWindow inherits Window {
     in-out property <string> lbl-search: "Search sessions…";
     callback appearance-picked();
     callback sidebar-toggled();
+    // v9 clean friendly
+    in-out property <string> settings-tab: "simple";
+    in-out property <bool> sidebar-more: false;
+    in-out property <int> onboard-step: 0;
+    in-out property <string> custom-accent: "";
+    in-out property <bool> show-restart-confirm: false;
+    callback restart-app();
+    callback restart-runner();
 
+    Rectangle { x: parent.width * 0.55; y: -180px; width: 520px; height: 520px; border-radius: 260px;
+                background: Theme.accent.with-alpha(Theme.light ? 0.05 : 0.07); }
+    Rectangle { x: -160px; y: parent.height - 320px; width: 420px; height: 420px; border-radius: 210px;
+                background: #7C6CF0.with-alpha(Theme.light ? 0.04 : 0.06); }
     HorizontalLayout {
         padding: 12px; spacing: 12px;
         // ---------- Sidebar ----------
         Rectangle {
-            width: root.sidebar-collapsed ? 96px : 292px; border-radius: 16px; background: Theme.surface;
+            width: root.sidebar-collapsed ? 88px : 248px; border-radius: 16px; background: Theme.surface;
             animate width, background { duration: Theme.anim; easing: ease-out; } clip: true;
-            border-width: 1px; border-color: #FFFFFF14;
+            border-width: 1px; border-color: Theme.border;
             VerticalLayout {
                 padding: 12px; spacing: 6px;
                 // Classic HUD: neural orb (same 248x292 geometry as character).
                 if root.hud-mode == "classic": Rectangle {
-                    width: root.sidebar-collapsed ? 72px : 248px; height: root.sidebar-collapsed ? 150px : 292px;
+                    width: root.sidebar-collapsed ? 64px : 204px; height: root.sidebar-collapsed ? 130px : 238px;
                     animate width, height { duration: Theme.anim; easing: ease-out; } border-radius: 12px; clip: true;
-                    background: #0C0E14;
+                    background: Theme.surface;
                     border-width: 1px; border-color: #E5484D55;
                     VerticalLayout {
                         padding: 10px; spacing: 2px;
-                        Text { text: "NEURAL ORB"; color: #7D8699; font-size: 11px;
+                        Text { text: "NEURAL ORB"; color: Theme.faint; font-size: 11px;
                                font-weight: 700; letter-spacing: 2px;
                                horizontal-alignment: center; }
                         NeuralOrb { state: root.orb-state; reduced: root.reduced-motion;
                                     vertical-stretch: 1; }
-                        Text { text: root.orb-label; color: #F2F4F8; font-size: 13px;
+                        Text { text: root.orb-label; color: Theme.text; font-size: 13px;
                                font-weight: 700; horizontal-alignment: center; }
-                        Text { text: "Click orb to talk · say \"orb demo\""; color: #7D8699;
+                        Text { text: "Click orb to talk · say \"orb demo\""; color: Theme.faint;
                                font-size: 11px; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.char-clicked(); } }
                 }
                 // Character panel: WebView2 child view overlays this exact area on Windows.
                 if root.hud-mode != "classic": Rectangle {
-                    width: root.sidebar-collapsed ? 72px : 248px; height: root.sidebar-collapsed ? 150px : 292px;
+                    width: root.sidebar-collapsed ? 64px : 204px; height: root.sidebar-collapsed ? 130px : 238px;
                     animate width, height { duration: Theme.anim; easing: ease-out; } border-radius: 12px; clip: true;
-                    background: #0C0E14;
+                    background: Theme.surface;
                     border-width: 1px; border-color: #E5484D55;
                     VerticalLayout {
                         alignment: center; spacing: 4px;
@@ -586,14 +608,14 @@ export component AppWindow inherits Window {
                         Text { text: root.char-state; color: #A79DF5; font-size: 12px; font-weight: 700;
                                horizontal-alignment: center; }
                         Text { text: "3D character panel (WebView2 on Windows).\nClick Vex to talk.";
-                               color: #A6AEC2; font-size: 11px; horizontal-alignment: center; }
+                               color: Theme.muted; font-size: 11px; horizontal-alignment: center; }
                     }
                     TouchArea { clicked => { root.char-clicked(); } }
                 }
                 if !root.sidebar-collapsed: Rectangle {
                     border-radius: 12px; background: Theme.raised; border-width: 1px; border-color: Theme.accent;
                     VerticalLayout { padding: 8px;
-                        Text { text: root.char-bubble; color: #F2F4F8; font-size: 12px; font-weight: 600;
+                        Text { text: root.char-bubble; color: Theme.text; font-size: 12px; font-weight: 600;
                                wrap: word-wrap; horizontal-alignment: center; } }
                 }
                 if root.hud-mode != "classic": HorizontalLayout {
@@ -602,14 +624,14 @@ export component AppWindow inherits Window {
                                 width: 56px; height: 56px; }
                     VerticalLayout {
                         alignment: center;
-                        Text { text: root.orb-label; color: #F2F4F8; font-size: 13px;
+                        Text { text: root.orb-label; color: Theme.text; font-size: 13px;
                                font-weight: 700; }
                         Text { text: "Neural orb · classic HUD in Settings";
-                               color: #7D8699; font-size: 11px; }
+                               color: Theme.faint; font-size: 11px; }
                     }
                 }
                 if !root.sidebar-collapsed: HorizontalLayout { spacing: 4px;
-                    Text { text: "Effort"; color: #7D8699; font-size: 11px;
+                    Text { text: "Effort"; color: Theme.faint; font-size: 11px;
                            font-weight: 700; vertical-alignment: center; }
                     for e in ["easy", "normal", "hard"]: Pill {
                         label: e; active: root.effort == e; compact: true;
@@ -622,9 +644,9 @@ export component AppWindow inherits Window {
                     LogoMark { size: 38px; }
                     if !root.sidebar-collapsed: VerticalLayout {
                         alignment: center; spacing: 0px;
-                        Text { text: "Roventis Agent"; color: #F2F4F8; font-size: 16px; font-weight: 700; }
+                        Text { text: "Roventis Agent"; color: Theme.text; font-size: 16px; font-weight: 700; }
                         Text { text: root.busy ? "Vex is working…" : "Local · private · Rust";
-                               color: #7D8699; font-size: 11px; }
+                               color: Theme.faint; font-size: 11px; }
                     }
                     Rectangle { horizontal-stretch: 1; }
                     Rectangle { width: 9px; height: 9px; border-radius: 5px; y: 14px;
@@ -635,19 +657,21 @@ export component AppWindow inherits Window {
                 GlassBtn { label: root.sidebar-collapsed ? "" : root.lbl-new-chat; icon: "plus"; primary: true; clicked => { root.new-chat(); } }
                 if !root.sidebar-collapsed: LineEdit { text <=> root.session-query; placeholder-text: root.lbl-search;
                            edited(t) => { root.session-search(t); } }
-                if !root.sidebar-collapsed: HorizontalLayout { spacing: 4px;
+                if !root.sidebar-collapsed: GlassBtn { label: root.sidebar-more ? "Hide character options" : "Character options"; icon: "spark";
+                    clicked => { root.sidebar-more = !root.sidebar-more; } }
+                if !root.sidebar-collapsed && root.sidebar-more: HorizontalLayout { spacing: 4px;
                     for sk in ["crimson", "violet", "emerald", "gold", "frost"]: Pill {
                         label: sk; active: false; compact: true; clicked => { root.vex-skin(sk); } } }
-                if !root.sidebar-collapsed: HorizontalLayout { spacing: 4px;
+                if !root.sidebar-collapsed && root.sidebar-more: HorizontalLayout { spacing: 4px;
                     for em in ["wave", "laugh", "angry", "celebrate", "sleep"]: Pill {
                         label: em; active: false; compact: true; clicked => { root.vex-emote(em); } } }
                 ListView {
                     vertical-stretch: 1;
                     for title[i] in root.sessions: Rectangle {
                         height: 38px; border-radius: 9px;
-                        background: i == root.current-session ? #202635 : sta.has-hover ? #161923 : transparent;
+                        background: i == root.current-session ? Theme.hover : sta.has-hover ? Theme.raised : transparent;
                         border-width: 1px;
-                        border-color: i == root.current-session ? #3A435E : transparent;
+                        border-color: i == root.current-session ? Theme.border : transparent;
                         animate background { duration: 120ms; easing: ease-out; }
                         if i == root.current-session: Rectangle {
                             x: 0px; y: 9px; width: 3px; height: 20px;
@@ -655,8 +679,8 @@ export component AppWindow inherits Window {
                         HorizontalLayout { padding-left: 12px; padding-right: 10px; spacing: 8px;
                             VerticalLayout { alignment: center;
                                 Icon { name: "chat"; width: 14px; height: 14px;
-                                       tint: i == root.current-session ? #F2555A : #7D8699; } }
-                            Text { text: title; color: i == root.current-session ? #F2F4F8 : #A6AEC2;
+                                       tint: i == root.current-session ? #F2555A : Theme.faint; } }
+                            Text { text: title; color: i == root.current-session ? Theme.text : Theme.muted;
                                    font-size: 13px; font-weight: i == root.current-session ? 600 : 400;
                                    vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
@@ -664,7 +688,7 @@ export component AppWindow inherits Window {
                     }
                 }
                 Divider { }
-                if !root.sidebar-collapsed: Switch { label: "Speak answers (TTS)"; checked <=> root.tts;
+                if !root.sidebar-collapsed: Switch { label: "Speak answers out loud"; checked <=> root.tts;
                          toggled(v) => { root.tts-toggled(v); } }
                 if !root.sidebar-collapsed: Switch { label: "Wake word: Roventis"; checked <=> root.wake;
                          toggled(v) => { root.wake-toggled(v); } }
@@ -682,23 +706,23 @@ export component AppWindow inherits Window {
         VerticalLayout {
             spacing: 12px;
             Rectangle {
-                height: 56px; border-radius: 16px; background: #0F1117;
-                border-width: 1px; border-color: #FFFFFF14;
+                height: 56px; border-radius: 16px; background: Theme.surface;
+                border-width: 1px; border-color: Theme.border;
                 HorizontalLayout {
                     padding: 8px; spacing: 4px;
                 for m in ["Chat", "Computer", "Coding", "Browser", "Pilot", "Multi-Agent"]: Pill {
-                    label: m; active: root.mode == m;
+                    label: m; active: root.mode == m; compact: true;
                     icon: m == "Chat" ? "chat" : m == "Computer" ? "monitor" : m == "Coding" ? "code"
                         : m == "Browser" ? "globe" : m == "Pilot" ? "crosshair" : "agents";
                     clicked => { root.mode = m; root.mode-changed(m); }
                 }
                 Rectangle { horizontal-stretch: 1; }
                 IconBtn { icon: "layers"; clicked => { root.sidebar-toggled(); } }
-                GlassBtn { label: root.lbl-models; icon: "cube"; width: 100px; primary: true; clicked => { root.show-models = true; root.models-refresh(""); } }
-                GlassBtn { label: root.lbl-dashboard; icon: "grid"; width: 112px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
-                GlassBtn { label: root.lbl-commands; icon: "command"; width: 112px; clicked => { root.show-palette = true; root.palette-filter(""); } }
-                GlassBtn { label: root.lbl-help; icon: "help"; width: 76px; clicked => { root.show-help = true; } }
-                GlassBtn { label: "Screen"; icon: "eye"; width: 88px; clicked => { root.screen(); } }
+                GlassBtn { label: root.lbl-models; icon: "cube"; width: 86px; primary: true; clicked => { root.show-models = true; root.models-refresh(""); } }
+                GlassBtn { label: root.lbl-dashboard; icon: "grid"; width: 96px; clicked => { root.show-dashboard = true; root.dash-refresh(); } }
+                GlassBtn { label: root.lbl-commands; icon: "command"; width: 96px; clicked => { root.show-palette = true; root.palette-filter(""); } }
+                GlassBtn { label: root.lbl-help; icon: "help"; width: 60px; clicked => { root.show-help = true; } }
+                GlassBtn { label: "Screen"; icon: "eye"; width: 72px; clicked => { root.screen(); } }
                 }
             }
             if root.update-banner != "": Rectangle {
@@ -708,7 +732,7 @@ export component AppWindow inherits Window {
                 HorizontalLayout { padding: 8px; spacing: 8px;
                     VerticalLayout { alignment: center;
                         Icon { name: "download"; width: 17px; height: 17px; tint: #F2555A; } }
-                    Text { text: root.update-banner; color: #F2F4F8; font-size: 13px; font-weight: 600;
+                    Text { text: root.update-banner; color: Theme.text; font-size: 13px; font-weight: 600;
                            vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                     GlassBtn { label: "Download + apply"; icon: "download"; primary: true; width: 186px; clicked => { root.update-apply(); } }
                     GlassBtn { label: "Later"; width: 80px; clicked => { root.update-banner = ""; } }
@@ -716,28 +740,28 @@ export component AppWindow inherits Window {
             }
             HorizontalLayout {
                 spacing: 8px;
-                Text { text: root.mode-hint; color: #A6AEC2; font-size: 12px;
+                Text { text: root.mode-hint; color: Theme.muted; font-size: 12px;
                        vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                 if root.skill-chip != "": Rectangle {
-                    border-radius: 12px; background: #202635; border-width: 1px; border-color: #7C6CF0;
+                    border-radius: 12px; background: Theme.hover; border-width: 1px; border-color: #7C6CF0;
                     HorizontalLayout { padding-left: 10px; padding-right: 10px;
                         Text { text: root.skill-chip; color: #A79DF5; font-size: 11px;
                                font-weight: 700; vertical-alignment: center; } }
                 }
                 ComboBox {
-                    width: 170px; model: root.skill-names;
+                    width: 150px; model: root.skill-names;
                     current-value <=> root.skill-pick;
                     selected(v) => { root.skill-picked(v); }
                 }
             }
             if root.show-setup: Rectangle {
-                border-radius: 12px; background: #12151F; border-width: 1px; border-color: #E5484D88;
+                border-radius: 12px; background: Theme.raised; border-width: 1px; border-color: #E5484D88;
                 VerticalLayout {
                     padding: 14px; spacing: 8px;
-                    Text { text: "One-click model setup"; color: #F2F4F8; font-size: 16px; font-weight: 600; }
+                    Text { text: "One-click model setup"; color: Theme.text; font-size: 16px; font-weight: 600; }
                     Text { text: "No local model found yet. Vex can download Qwen3-8B abliterated Q4_K_M (5.49 GB) + the official llama.cpp runner — only when you click. Check you have ~6 GB free first.";
-                           color: #A6AEC2; font-size: 12px; wrap: word-wrap; }
-                    Rectangle { height: 10px; border-radius: 5px; background: #252B3A;
+                           color: Theme.muted; font-size: 12px; wrap: word-wrap; }
+                    Rectangle { height: 10px; border-radius: 5px; background: Theme.border;
                         Rectangle { width: parent.width * root.setup-progress; height: 10px; border-radius: 5px;
                             background: @linear-gradient(90deg, #ff2a3c, #7C6CF0);
                             animate width { duration: 200ms; } } }
@@ -759,22 +783,22 @@ export component AppWindow inherits Window {
                 HorizontalLayout { alignment: center;
                     NeuralOrb { state: root.orb-state; reduced: root.reduced-motion;
                                 width: 120px; height: 120px; } }
-                Text { text: "What should we work on?"; color: #F2F4F8; font-size: 28px; font-weight: 700;
+                Text { text: "Hi, I am Vex. What can I do for you?"; color: Theme.text; font-size: 28px; font-weight: 700;
                        horizontal-alignment: center; }
                 Text { text: "Chat, code, browse the web, control this PC, or talk to Vex — approvals before anything runs.";
-                       color: #A6AEC2; font-size: 13px; horizontal-alignment: center; }
+                       color: Theme.muted; font-size: 13px; horizontal-alignment: center; }
                 HorizontalLayout {
                     alignment: center; spacing: 10px;
                     for s in ["news", "timer 5 minutes", "pc status", "orb demo"]: Rectangle {
                         width: 168px; height: 64px; border-radius: 12px;
-                        background: sga.has-hover ? #1C202E : #0F1117;
-                        border-width: 1px; border-color: sga.has-hover ? #3A435E : #252B3A;
+                        background: sga.has-hover ? Theme.overlay : Theme.surface;
+                        border-width: 1px; border-color: sga.has-hover ? Theme.border : Theme.border;
                         animate background, border-color { duration: 140ms; easing: ease-out; }
                         VerticalLayout { padding: 12px; spacing: 5px;
                             Icon { name: s == "news" ? "globe" : s == "timer 5 minutes" ? "clock"
                                         : s == "pc status" ? "monitor" : "spark";
                                    width: 17px; height: 17px; tint: #F2555A; }
-                            Text { text: s; color: #F2F4F8; font-size: 13px; font-weight: 600; }
+                            Text { text: s; color: Theme.text; font-size: 13px; font-weight: 600; }
                         }
                         sga := TouchArea { mouse-cursor: pointer; clicked => { root.suggestion(s); } }
                     }
@@ -790,34 +814,34 @@ export component AppWindow inherits Window {
                     if msg.role != "user": VerticalLayout {
                         if msg.role == "assistant" || msg.role == "vex": LogoMark { size: 28px; }
                         if msg.role == "tool": Rectangle {
-                            width: 28px; height: 28px; border-radius: 9px; background: #241A0E;
+                            width: 28px; height: 28px; border-radius: 9px; background: Theme.overlay;
                             border-width: 1px; border-color: #E8A33D55;
                             Icon { name: "wrench"; width: 14px; height: 14px; tint: #E8A33D;
                                    x: 7px; y: 7px; } }
                         if msg.role == "status": Rectangle {
-                            width: 28px; height: 28px; border-radius: 9px; background: #12151F;
-                            border-width: 1px; border-color: #252B3A;
-                            Icon { name: "bolt"; width: 14px; height: 14px; tint: #7D8699;
+                            width: 28px; height: 28px; border-radius: 9px; background: Theme.raised;
+                            border-width: 1px; border-color: Theme.border;
+                            Icon { name: "bolt"; width: 14px; height: 14px; tint: Theme.faint;
                                    x: 7px; y: 7px; } }
                     }
                     Rectangle {
                       horizontal-stretch: 1;
-                      background: msg.role == "user" ? #1E1418 : msg.role == "tool" ? #0C0E14 : msg.role == "status" ? #0A0C11 : #0F1117;
+                      background: msg.role == "user" ? Theme.accent.with-alpha(Theme.light ? 0.10 : 0.16) : Theme.surface;
                       border-radius: 14px; border-width: 1px;
-                      border-color: msg.role == "user" ? #E5484D55 : #FFFFFF14;
+                      border-color: msg.role == "user" ? #E5484D55 : Theme.border;
                       VerticalLayout {
                           padding: 13px; spacing: 4px;
                           Text { text: msg.role == "user" ? "YOU" : msg.role == "tool" ? "TOOL OUTPUT" : msg.role == "status" ? "STATUS" : "VEX";
-                                 color: msg.role == "user" ? #F08A8E : msg.role == "tool" ? #E8A33D : msg.role == "status" ? #7D8699 : #A79DF5;
+                                 color: msg.role == "user" ? #F08A8E : msg.role == "tool" ? #E8A33D : msg.role == "status" ? Theme.faint : #A79DF5;
                                  font-weight: 700; font-size: 11px; letter-spacing: 1.2px; }
-                          Text { text: msg.text; color: msg.role == "status" ? #A6AEC2 : #F2F4F8; font-size: msg.role == "status" ? 12px : 14px; wrap: word-wrap; }
+                          Text { text: msg.text; color: msg.role == "status" ? Theme.muted : Theme.text; font-size: msg.role == "status" ? 12px : 14px; wrap: word-wrap; }
                       }
                     }
                   }
                 }
             }
             if root.show-approval: Rectangle {
-                background: #241A0E; border-color: #E8A33D; border-width: 1px; border-radius: 12px;
+                background: Theme.overlay; border-color: #E8A33D; border-width: 1px; border-radius: 12px;
                 VerticalLayout {
                     padding: 14px; spacing: 8px;
                     HorizontalLayout { spacing: 9px;
@@ -827,7 +851,7 @@ export component AppWindow inherits Window {
                                color: #E8A33D; font-weight: 700; font-size: 15px;
                                vertical-alignment: center; }
                     }
-                    Text { text: root.approval-text; color: #F2F4F8; wrap: word-wrap; font-size: 13px; }
+                    Text { text: root.approval-text; color: Theme.text; wrap: word-wrap; font-size: 13px; }
                     HorizontalLayout {
                         spacing: 10px;
                         GlassBtn { label: "Approve"; icon: "check"; primary: true; width: 152px;
@@ -838,7 +862,7 @@ export component AppWindow inherits Window {
             }
             if root.busy: HorizontalLayout { spacing: 8px; height: 20px;
                 LogoMark { size: 20px; }
-                Text { text: "Vex is thinking"; color: #A6AEC2; font-size: 12px; font-weight: 600;
+                Text { text: "Vex is thinking"; color: Theme.muted; font-size: 12px; font-weight: 600;
                        vertical-alignment: center; }
                 for i in [0, 1, 2]: Rectangle {
                     width: 6px; height: 6px; border-radius: 3px; y: 7px; background: #E5484D;
@@ -846,7 +870,7 @@ export component AppWindow inherits Window {
                 }
             }
             Rectangle {
-                border-radius: 16px; background: #0F1117; border-width: 1px; border-color: #2E3549;
+                border-radius: 16px; background: Theme.surface; border-width: 1px; border-color: Theme.border;
                 drop-shadow-blur: 22px; drop-shadow-color: #00000055; drop-shadow-offset-y: 6px;
                 HorizontalLayout {
                     padding: 10px; spacing: 10px;
@@ -856,11 +880,11 @@ export component AppWindow inherits Window {
                     }
                     VerticalLayout {
                         spacing: 6px;
-                        GlassBtn { label: root.lbl-send; icon: "send"; primary: true; width: 126px; enabled: !root.busy;
+                        GlassBtn { label: root.lbl-send; icon: "send"; primary: true; width: 110px; enabled: !root.busy;
                                    clicked => { root.send(); } }
                         HorizontalLayout {
                             spacing: 6px;
-                            GlassBtn { label: "Mic"; icon: "mic"; width: 72px; clicked => { root.mic(); } }
+                            GlassBtn { label: "Mic"; icon: "mic"; width: 56px; clicked => { root.mic(); } }
                             GlassBtn { label: "Stop"; icon: "stop"; width: 48px; enabled: root.busy;
                                        clicked => { root.stop(); } }
                         }
@@ -869,20 +893,22 @@ export component AppWindow inherits Window {
             }
             HorizontalLayout { spacing: 8px;
                 LineEdit { text <=> root.attach-path; horizontal-stretch: 1;
-                           placeholder-text: "Attach file path (preview into message)…"; }
+                           placeholder-text: "Attach a file — paste its path here…"; }
                 GlassBtn { label: "Attach"; icon: "attach"; width: 98px; clicked => { root.attach-file(); } }
                 Text { text: root.reply-stats + (root.context-meter == "" ? "" : "  ·  " + root.context-meter); color: #A79DF5; font-size: 11px; vertical-alignment: center; }
             }
             HorizontalLayout { spacing: 8px; height: 30px;
                 NeuralOrb { state: root.orb-state; reduced: root.reduced-motion;
                             width: 30px; height: 30px; }
-                Text { text: root.orb-label; color: #F2F4F8; font-size: 11px;
+                Text { text: root.orb-label; color: Theme.text; font-size: 11px;
                        font-weight: 700; vertical-alignment: center; }
-                Text { text: root.busy ? "Working" : "Ready"; color: #A6AEC2;
+                Text { text: root.busy ? "Working" : "Ready"; color: Theme.muted;
                        font-size: 11px; font-weight: 600; vertical-alignment: center; }
-                Text { text: root.status; color: #7D8699; font-size: 11px; overflow: elide;
+                Text { text: root.status; color: Theme.faint; font-size: 11px; overflow: elide;
                        vertical-alignment: center; horizontal-stretch: 1; }
-                Badge { label: "v8.0.0"; }
+                GlassBtn { label: "Restart"; icon: "refresh"; width: 104px;
+                    clicked => { if root.busy { root.show-restart-confirm = true; } else { root.restart-app(); } } }
+                Badge { label: "v9.0.0"; }
                 Badge { label: "Local only"; icon: "shield"; }
             }
         }
@@ -897,18 +923,64 @@ export component AppWindow inherits Window {
             animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 800px; height: 700px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #7C6CF055; border-width: 1px;
+            background: Theme.raised; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #7C6CF055; border-width: 1px;
             ScrollView {
                 VerticalLayout {
                     padding: 22px; spacing: 10px;
                     ModalHeader { icon: "settings"; title: "Settings";
                                   subtitle: "Model, voice, memory, desktop, safety, updates";
                                   close => { root.show-settings = false; } }
-                    SectionLabel { text: "APPEARANCE + ANIMATION (v8 — applies live, Save persists)"; }
+                    HorizontalLayout { spacing: 8px;
+                        Pill { label: "Simple"; icon: "check"; active: root.settings-tab == "simple";
+                               clicked => { root.settings-tab = "simple"; } }
+                        Pill { label: "Advanced"; icon: "sliders"; active: root.settings-tab == "advanced";
+                               clicked => { root.settings-tab = "advanced"; } }
+                        Text { text: root.settings-tab == "simple" ? "Everyday choices, plain words." : "Browser, model paths, memory, safety, updates.";
+                               color: Theme.muted; font-size: 12px; vertical-alignment: center; }
+                    }
+                    SectionLabel { text: "LOOK AND FEEL — pick a theme, it applies instantly"; }
+                    HorizontalLayout { spacing: 8px;
+                        for th in ["daylight", "midnight", "graphite", "abyss", "ember", "auto"]: Rectangle {
+                            horizontal-stretch: 1; height: 64px; border-radius: 12px;
+                            background: th == "daylight" ? #FFFFFF : th == "graphite" ? #262730 : th == "abyss" ? #0D1324 : th == "ember" ? #201616 : th == "auto" ? #3A435E : #161923;
+                            border-width: root.theme-variant == th ? 2px : 1px;
+                            border-color: root.theme-variant == th ? Theme.accent : Theme.border;
+                            animate border-color { duration: Theme.anim; easing: ease-out; }
+                            VerticalLayout { padding: 8px; spacing: 4px;
+                                Rectangle { width: 22px; height: 22px; border-radius: 11px; background: Theme.accent; }
+                                Text { text: th; color: th == "daylight" ? #161B28 : #F2F4F8;
+                                       font-size: 12px; font-weight: 700; }
+                            }
+                            TouchArea { mouse-cursor: pointer;
+                                clicked => { root.theme-variant = th; root.appearance-picked(); } }
+                        }
+                    }
+                    HorizontalLayout { spacing: 8px;
+                        for ac in ["crimson", "violet", "emerald", "gold", "frost"]: Rectangle {
+                            width: 44px; height: 36px; border-radius: 10px;
+                            background: ac == "violet" ? #7C6CF0 : ac == "emerald" ? #2FB07C : ac == "gold" ? #D9A441 : ac == "frost" ? #5CA4F0 : #E5484D;
+                            border-width: root.accent-name == ac ? 3px : 1px;
+                            border-color: root.accent-name == ac ? Theme.text : Theme.border;
+                            TouchArea { mouse-cursor: pointer;
+                                clicked => { root.accent-name = ac; root.appearance-picked(); } }
+                        }
+                        LineEdit { text <=> root.custom-accent; horizontal-stretch: 1;
+                                   placeholder-text: "Custom colour #RRGGBB, e.g. #3366FF"; }
+                        GlassBtn { label: "Use colour"; width: 116px;
+                                   clicked => { root.accent-name = root.custom-accent; root.appearance-picked(); } }
+                    }
+                    HorizontalLayout { spacing: 8px;
+                        GlassBtn { label: "Restart app"; icon: "refresh"; width: 160px;
+                            clicked => { if root.busy { root.show-restart-confirm = true; } else { root.restart-app(); } } }
+                        GlassBtn { label: "Restart model runner"; icon: "bolt"; width: 210px;
+                            clicked => { root.restart-runner(); } }
+                        Text { text: "Restart keeps your chats and settings."; color: Theme.muted;
+                               font-size: 12px; vertical-alignment: center; }
+                    }
                     HorizontalLayout { spacing: 8px;
                         VerticalLayout { spacing: 4px; horizontal-stretch: 1;
                             FieldLabel { text: "Theme"; }
-                            ComboBox { model: ["midnight", "graphite", "abyss", "ember"];
+                            ComboBox { model: ["daylight", "midnight", "graphite", "abyss", "ember", "auto"];
                                        current-value <=> root.theme-variant;
                                        selected(v) => { root.appearance-picked(); } } }
                         VerticalLayout { spacing: 4px; horizontal-stretch: 1;
@@ -951,7 +1023,8 @@ export component AppWindow inherits Window {
                                  toggled(v) => { root.appearance-picked(); } }
                     }
                     Text { text: "Languages: Rust core + Slint UI · JS/TS orb/character panel · HTML/CSS preview · optional Python plugins (workspace/plugins, only if you have Python). UI labels EN/Hindi/Kannada/Portuguese. Reduced-motion always wins.";
-                           color: #7D8699; font-size: 11px; wrap: word-wrap; }
+                           color: Theme.faint; font-size: 11px; wrap: word-wrap; }
+                    if root.settings-tab == "advanced": VerticalLayout { spacing: 10px;
                     SectionLabel { text: "BROWSER ENGINE — OBSCURA HEADLESS (Apache-2.0)"; }
                     FieldLabel { text: "Engine: auto = Obscura first, visible Chrome/Edge fallback · obscura = headless first · chrome = visible only"; }
                     ComboBox { model: ["auto", "obscura", "chrome"];
@@ -971,7 +1044,7 @@ export component AppWindow inherits Window {
                         GlassBtn { label: "Refresh status"; width: 150px; clicked => { root.obscura-refresh(); } }
                     }
                     Text { text: "Fast on light pages (1-4s verified). Heavy pages can be slow/partial — fallback to Chrome is automatic and shown in chat. Passwords/cards/OTP are never typed, on either engine. Save settings to apply engine/path/stealth/proxy.";
-                           color: #7D8699; font-size: 11px; wrap: word-wrap; }
+                           color: Theme.faint; font-size: 11px; wrap: word-wrap; }
                     SectionLabel { text: "MODEL"; }
                     GlassBtn { label: "One-click model setup…"; primary: true;
                                clicked => { root.show-settings = false; root.show-setup = true; root.setup-detect(); } }
@@ -1041,7 +1114,7 @@ export component AppWindow inherits Window {
                     SectionLabel { text: "ROUTINES (when I say X, do Y)"; }
                     TextEdit { text <=> root.routines-text; height: 84px; read-only: true; }
                     Text { text: "Create in chat: when I say movie time, do open youtube · list routines · delete routine movie time. Running a routine asks approval first.";
-                           color: #7D8699; font-size: 11px; wrap: word-wrap; }
+                           color: Theme.faint; font-size: 11px; wrap: word-wrap; }
                     SectionLabel { text: "SAFETY"; }
                     Switch { label: "Auto-approve shell / writes / Pilot clicks (dangerous)";
                              checked <=> root.set-auto; toggled(v) => { } }
@@ -1058,7 +1131,8 @@ export component AppWindow inherits Window {
                     }
                     Text { text: (root.update-last-checked == "" ? "" : "Last checked: " + root.update-last-checked + "\n") + root.update-status; color: #A79DF5; font-size: 12px; wrap: word-wrap; }
                     Text { text: "Model: huggingface.co/ggufvault/Huihui-Qwen3-8B-abliterated-v2-GGUF (Q4_K_M, 5.49 GB). Local runner: official llama.cpp (MIT). Browser cannot click inside pages. Pilot: Esc-Esc stops; never types passwords/cards. Skills are instructions only — they cannot bypass approvals or the sandbox.";
-                           color: #7D8699; wrap: word-wrap; font-size: 11px; }
+                           color: Theme.faint; wrap: word-wrap; font-size: 11px; }
+                    }
                     HorizontalLayout {
                         spacing: 10px; alignment: end;
                         GlassBtn { label: "Cancel"; width: 110px; clicked => { root.show-settings = false; } }
@@ -1068,17 +1142,36 @@ export component AppWindow inherits Window {
             }
         }
     }
+    if root.show-restart-confirm: Rectangle {
+        background: #05070BD9;
+        Rectangle {
+            width: 460px; height: 230px; x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            background: Theme.raised; border-radius: 16px; border-width: 1px; border-color: Theme.border;
+            VerticalLayout { padding: 22px; spacing: 12px;
+                Text { text: "Restart now?"; color: Theme.text; font-size: 20px; font-weight: 700; }
+                Text { text: "Vex is working right now. Restarting will stop the current task. Your chats and settings are saved.";
+                       color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+                HorizontalLayout { spacing: 10px; alignment: end;
+                    GlassBtn { label: "Keep working"; width: 150px;
+                               clicked => { root.show-restart-confirm = false; } }
+                    GlassBtn { label: "Restart anyway"; icon: "refresh"; primary: true; width: 170px;
+                               clicked => { root.show-restart-confirm = false; root.restart-app(); } }
+                }
+            }
+        }
+    }
     if root.toast != "": Rectangle {
         property <float> enter: 0;
         Timer { interval: 16ms; running: enter < 1; triggered => { enter = 1; } }
         opacity: enter; animate opacity, y { duration: Theme.anim; easing: ease-out; }
         x: (parent.width - 440px) / 2; y: 6px + enter * 12px; width: 440px; height: 46px;
-        background: #1C202E; border-radius: 12px; border-width: 1px; border-color: #3A435E;
+        background: Theme.overlay; border-radius: 12px; border-width: 1px; border-color: Theme.border;
         drop-shadow-blur: 28px; drop-shadow-color: #00000077; drop-shadow-offset-y: 8px;
         HorizontalLayout { padding-left: 14px; padding-right: 14px; spacing: 9px; alignment: center;
             VerticalLayout { alignment: center;
                 Icon { name: "check"; width: 16px; height: 16px; tint: #3FB68B; } }
-            Text { text: root.toast; color: #F2F4F8; font-size: 13px; font-weight: 600;
+            Text { text: root.toast; color: Theme.text; font-size: 13px; font-weight: 600;
                    vertical-alignment: center; overflow: elide; }
         }
         TouchArea { clicked => { root.toast = ""; } }
@@ -1092,7 +1185,7 @@ export component AppWindow inherits Window {
             animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 860px; height: 680px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D66; border-width: 1px;
+            background: Theme.raised; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D66; border-width: 1px;
             ScrollView { VerticalLayout {
                 alignment: start; padding: 22px; spacing: 10px;
                 ModalHeader { icon: "grid"; title: "Dashboard";
@@ -1102,8 +1195,8 @@ export component AppWindow inherits Window {
                     GlassBtn { label: "Refresh stats"; icon: "refresh"; width: 152px; clicked => { root.dash-refresh(); } }
                 }
                 if root.dash-text == "": Text { text: "Live system, model, sessions, scheduled tasks, audit and screenshots load here. Press Refresh stats.";
-                    color: #A6AEC2; font-size: 13px; wrap: word-wrap; }
-                if root.dash-text != "": Text { text: root.dash-text; color: #DDE2EE; font-size: 13px; wrap: word-wrap; }
+                    color: Theme.muted; font-size: 13px; wrap: word-wrap; }
+                if root.dash-text != "": Text { text: root.dash-text; color: Theme.text; font-size: 13px; wrap: word-wrap; }
                 SectionLabel { text: "DOCUMENT SEARCH (local RAG-lite, workspace)"; }
                 HorizontalLayout { spacing: 8px;
                     LineEdit { text <=> root.doc-query; horizontal-stretch: 1; placeholder-text: "Search documents/code in workspace…"; }
@@ -1131,7 +1224,7 @@ export component AppWindow inherits Window {
                     GlassBtn { label: "Routines"; width: 110px; clicked => { root.suggestion("list routines"); } }
                 }
                 Text { text: "About: local-first Rust agent. Chat/Computer/Coding/Browser/Pilot/Multi-Agent, evil voice, memory brain, skills, desktop pet Vex (Hunyuan3D-2 clear-face, Kaggle 2xT4). Approvals + sandbox always on; passwords/cards/OTP are typed by you only. Data: %APPDATA%\\RoventisAgent (config, sessions, memory, audit, scheduled).";
-                       color: #7D8699; font-size: 11px; wrap: word-wrap; }
+                       color: Theme.faint; font-size: 11px; wrap: word-wrap; }
             } }
         }
     }
@@ -1145,7 +1238,7 @@ export component AppWindow inherits Window {
             animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 900px; height: 700px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D66; border-width: 1px;
+            background: Theme.raised; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D66; border-width: 1px;
             VerticalLayout { padding: 22px; spacing: 10px;
                 ModalHeader { icon: "cube"; title: "Select LLM model";
                               subtitle: "One click — auto-scanned on this PC and pendrive";
@@ -1153,28 +1246,28 @@ export component AppWindow inherits Window {
                 HorizontalLayout { alignment: end;
                     GlassBtn { label: "Rescan"; icon: "refresh"; width: 116px; clicked => { root.models-refresh(root.model-query); } }
                 }
-                Text { text: "Auto-scanned: Downloads, Documents, LM Studio, app models, pendrive/removable drives. Badge = fit for 16 GB RAM + RTX 3050. Click a model to select it. ★ = favourite (right list in status)."; color: #A6AEC2; font-size: 12px; wrap: word-wrap; }
+                Text { text: "Auto-scanned: Downloads, Documents, LM Studio, app models, pendrive/removable drives. Badge = fit for 16 GB RAM + RTX 3050. Click a model to select it. ★ = favourite (right list in status)."; color: Theme.muted; font-size: 12px; wrap: word-wrap; }
                 LineEdit { text <=> root.model-query; placeholder-text: "Search models… (name or quant, e.g. Q4_K_M)";
                            edited(t) => { root.models-refresh(t); } }
                 ListView { vertical-stretch: 1;
                     for row[i] in root.model-rows: Rectangle {
                         height: 42px; border-radius: 10px;
-                        background: mta.has-hover ? #202635 : #161923;
-                        border-width: 1px; border-color: mta.has-hover ? #3A435E : #252B3A;
+                        background: mta.has-hover ? Theme.hover : Theme.raised;
+                        border-width: 1px; border-color: mta.has-hover ? Theme.border : Theme.border;
                         animate background, border-color { duration: 120ms; easing: ease-out; }
                         HorizontalLayout { padding-left: 13px; padding-right: 12px; spacing: 10px;
                             VerticalLayout { alignment: center;
                                 Icon { name: "cube"; width: 16px; height: 16px; tint: #F2555A; } }
-                            Text { text: row; color: #F2F4F8; font-size: 12px; font-weight: 500;
+                            Text { text: row; color: Theme.text; font-size: 12px; font-weight: 500;
                                    vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                             VerticalLayout { alignment: center;
                                 Icon { name: "check"; width: 14px; height: 14px;
-                                       tint: mta.has-hover ? #3FB68B : #3A435E; } }
+                                       tint: mta.has-hover ? #3FB68B : Theme.border; } }
                         }
                         mta := TouchArea { mouse-cursor: pointer; clicked => { root.model-pick(i); } }
                     }
                 }
-                if root.model-status != "": Text { text: root.model-status; color: #DDE2EE; font-size: 12px; wrap: word-wrap; }
+                if root.model-status != "": Text { text: root.model-status; color: Theme.text; font-size: 12px; wrap: word-wrap; }
                 SectionLabel { text: "ADD MODEL / FOLDER (paste .gguf path or folder path, incl pendrive E:\\models)"; }
                 HorizontalLayout { spacing: 8px;
                     LineEdit { text <=> root.model-path-input; horizontal-stretch: 1; placeholder-text: "D:\\models\\my-model.gguf  or  E:\\models"; }
@@ -1195,7 +1288,7 @@ export component AppWindow inherits Window {
                     GlassBtn { label: "Test model"; width: 120px; clicked => { root.model-test(); } }
                     GlassBtn { label: "Unload / free RAM"; danger: true; width: 170px; clicked => { root.model-unload(); } }
                 }
-                if root.perf-overlay != "": Text { text: root.perf-overlay; color: #7D8699; font-size: 11px; }
+                if root.perf-overlay != "": Text { text: root.perf-overlay; color: Theme.faint; font-size: 11px; }
             }
         }
     }
@@ -1207,7 +1300,7 @@ export component AppWindow inherits Window {
             opacity: enter;
             animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 560px; height: 480px; x: (parent.width - self.width) / 2; y: 90px;
-            background: #161923; border-radius: 16px; border-color: #7C6CF066; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-width: 1px;
+            background: Theme.raised; border-radius: 16px; border-color: #7C6CF066; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-width: 1px;
             VerticalLayout { padding: 16px; spacing: 10px;
                 ModalHeader { icon: "command"; title: "Command palette";
                               subtitle: "Every action, one search away";
@@ -1215,18 +1308,18 @@ export component AppWindow inherits Window {
                 LineEdit { text <=> root.palette-query; placeholder-text: "Type to filter commands…";
                            edited(t) => { root.palette-filter(t); } }
                 if root.palette-items.length == 0: Text { text: "Start typing to filter commands — modes, dashboard, diagnostics, export, voice, updates.";
-                    color: #A6AEC2; font-size: 13px; wrap: word-wrap; }
+                    color: Theme.muted; font-size: 13px; wrap: word-wrap; }
                 ListView { vertical-stretch: 1;
                     for item[i] in root.palette-items: Rectangle {
                         height: 42px; border-radius: 10px;
-                        background: pta.has-hover ? #202635 : transparent;
-                        border-width: 1px; border-color: pta.has-hover ? #3A435E : transparent;
+                        background: pta.has-hover ? Theme.hover : transparent;
+                        border-width: 1px; border-color: pta.has-hover ? Theme.border : transparent;
                         animate background, border-color { duration: 120ms; easing: ease-out; }
                         HorizontalLayout { padding-left: 12px; padding-right: 12px; spacing: 10px;
                             VerticalLayout { alignment: center;
                                 Icon { name: "bolt"; width: 14px; height: 14px;
-                                       tint: pta.has-hover ? #F2555A : #7D8699; } }
-                            Text { text: item; color: #F2F4F8; font-size: 13px; font-weight: 500;
+                                       tint: pta.has-hover ? #F2555A : Theme.faint; } }
+                            Text { text: item; color: Theme.text; font-size: 13px; font-weight: 500;
                                    vertical-alignment: center; overflow: elide; horizontal-stretch: 1; }
                         }
                         pta := TouchArea { mouse-cursor: pointer; clicked => { root.palette-pick(i); } }
@@ -1245,13 +1338,13 @@ export component AppWindow inherits Window {
             animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 560px; height: 520px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #7C6CF055; border-width: 1px;
+            background: Theme.raised; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #7C6CF055; border-width: 1px;
             VerticalLayout { alignment: start; padding: 22px; spacing: 12px;
                 ModalHeader { icon: "help"; title: "Keyboard + help";
                               subtitle: "Shortcuts, instant commands, safety";
                               close => { root.show-help = false; } }
                 Text { text: "Alt+Space — summon/hide Vex anywhere (Windows)\nCtrl+K button — command palette (filter + click)\nEsc-Esc — stop Pilot immediately\nMic button / click Vex — push to talk\nWake word: say Roventis (Settings)\nInstant commands: open chrome · volume up · news · timer 5 minutes · alarm 7:30 am · pc status · startup apps · temp files · clear temp files (approval) · close notepad (approval) · explain my screen · orb demo · effort easy/normal/hard · reply in hindi/portuguese · classic/character mode\nRoutines: when I say movie time, do open youtube — then say the trigger (approval first) · list routines · delete routine movie time\nModes: Chat / Computer / Coding / Browser / Pilot / Multi-Agent\nSkins + emotes: sidebar pills (tint + whole-body motion)\nDashboard: live stats, diagnostics, doc search, scheduled tasks, model switch, export, audit + screenshots\nSafety: approvals show exact action; sandbox = workspace root; Vex never types passwords, cards or OTP.";
-                       color: #DDE2EE; font-size: 13px; wrap: word-wrap; }
+                       color: Theme.text; font-size: 13px; wrap: word-wrap; }
                 GlassBtn { label: "Close"; primary: true; width: 110px; clicked => { root.show-help = false; } }
             }
         }
@@ -1265,21 +1358,32 @@ export component AppWindow inherits Window {
             animate opacity { duration: Theme.anim; easing: ease-out; }
             width: 620px; height: 480px; x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            background: #12151F; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D88; border-width: 1px;
+            background: Theme.raised; border-radius: 16px; drop-shadow-blur: 40px; drop-shadow-color: #00000088; drop-shadow-offset-y: 12px; border-color: #E5484D88; border-width: 1px;
             VerticalLayout { alignment: start; padding: 26px; spacing: 16px;
                 HorizontalLayout { spacing: 14px;
                     LogoMark { size: 52px; }
                     VerticalLayout { alignment: center; spacing: 1px;
-                        Text { text: "Welcome to Roventis Agent"; color: #F2F4F8; font-size: 24px; font-weight: 700; }
-                        Text { text: "Your local AI agent — private by design"; color: #7D8699; font-size: 12px; }
+                        Text { text: "Welcome to Roventis Agent"; color: Theme.text; font-size: 24px; font-weight: 700; }
+                        Text { text: "Your local AI agent — private by design"; color: Theme.faint; font-size: 12px; }
                     }
                 }
-                Text { text: "1. Model: one-click setup downloads Qwen3-8B (5.49 GB) + llama.cpp runner, only on your click. Or use LM Studio / KoboldCpp.\n2. Talk: type, mic, wake word, or Alt+Space anywhere.\n3. Modes: Chat, Computer, Coding, Browser, Pilot, Multi-Agent.\n4. Safety: every shell/write/click approval shows the exact action. Passwords/cards/OTP: you type them, never Vex.\n5. Detail: Dashboard for live stats, diagnostics, doc search, scheduled tasks, export. Ctrl+K palette for everything.";
-                       color: #DDE2EE; font-size: 14px; wrap: word-wrap; }
+                HorizontalLayout { spacing: 8px; alignment: center;
+                    for i in [0, 1, 2]: Rectangle { width: 36px; height: 6px; border-radius: 3px;
+                        background: root.onboard-step == i ? Theme.accent : Theme.border;
+                        animate background { duration: Theme.anim; easing: ease-out; } }
+                }
+                Text { text: root.onboard-step == 0 ? "Step 1 of 3 — Pick your brain\n\nOne click sets up the free local model (Qwen3-8B, 5.49 GB). Nothing downloads until you click. Already have LM Studio? Vex can use that instead."
+                        : root.onboard-step == 1 ? "Step 2 of 3 — Just ask\n\nType, talk with the mic, or press Alt+Space anywhere. Try: news, timer 5 minutes, pc status, open chrome."
+                        : "Step 3 of 3 — You stay in control\n\nBefore Vex runs anything on your PC, you see the exact action and tap Approve or Deny. Passwords, cards and OTP are always typed by you, never Vex.";
+                       color: Theme.text; font-size: 15px; wrap: word-wrap; }
                 HorizontalLayout { spacing: 10px;
-                    GlassBtn { label: "Set up model"; primary: true; width: 170px;
+                    if root.onboard-step > 0: GlassBtn { label: "Back"; width: 110px;
+                        clicked => { root.onboard-step -= 1; } }
+                    if root.onboard-step < 2: GlassBtn { label: "Next"; icon: "check"; primary: true; width: 170px;
+                        clicked => { root.onboard-step += 1; } }
+                    if root.onboard-step == 2: GlassBtn { label: "Set up my model"; primary: true; width: 190px;
                                clicked => { root.show-onboard = false; root.show-setup = true; root.setup-detect(); } }
-                    GlassBtn { label: "Start chatting"; width: 170px; clicked => { root.onboard-done(); } }
+                    GlassBtn { label: "Skip — start chatting"; width: 200px; clicked => { root.onboard-done(); } }
                 }
             }
         }
@@ -1305,9 +1409,9 @@ export component PetWindow inherits Window {
         VerticalLayout {
             padding: 8px; spacing: 6px;
             Rectangle {
-                border-radius: 12px; background: #161923; border-width: 1px; border-color: #E5484D66;
+                border-radius: 12px; background: Theme.raised; border-width: 1px; border-color: #E5484D66;
                 VerticalLayout { padding: 7px;
-                    Text { text: root.bubble; color: #F2F4F8; font-size: 12px; font-weight: 600;
+                    Text { text: root.bubble; color: Theme.text; font-size: 12px; font-weight: 600;
                            wrap: word-wrap; horizontal-alignment: center; } }
             }
             Rectangle { vertical-stretch: 1;
@@ -1320,9 +1424,9 @@ export component PetWindow inherits Window {
             if root.show-menu: VerticalLayout {
                 spacing: 5px;
                 for item in ["Open app", "Mute / unmute", "Hide pet", "Quit pet"]: Rectangle {
-                    height: 32px; border-radius: 9px; background: #161923;
-                    border-width: 1px; border-color: #252B3A;
-                    Text { text: item; color: #F2F4F8; font-size: 12px; font-weight: 700;
+                    height: 32px; border-radius: 9px; background: Theme.raised;
+                    border-width: 1px; border-color: Theme.border;
+                    Text { text: item; color: Theme.text; font-size: 12px; font-weight: 700;
                            horizontal-alignment: center; vertical-alignment: center; }
                     TouchArea { clicked => {
                         if item == "Open app" { root.open-app(); }
@@ -1401,6 +1505,13 @@ fn apply_appearance(ui: &AppWindow, cfg: &Config) {
     theme.set_bg(c(t.bg));
     theme.set_surface(c(t.surface));
     theme.set_raised(c(t.raised));
+    theme.set_overlay(c(t.overlay));
+    theme.set_hover(c(t.hover));
+    theme.set_border(c(t.border));
+    theme.set_text(c(t.text));
+    theme.set_muted(c(t.muted));
+    theme.set_faint(c(t.faint));
+    theme.set_light(t.light);
     theme.set_anim(roventis_agent::appearance::anim_ms(
         &cfg.anim_speed,
         cfg.reduced_motion,
@@ -1927,6 +2038,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 "Update v7.0.0 available — million-dollar UI. SHA256 verified before apply.".into(),
             );
         }
+        Ok("restart") => ui.set_show_restart_confirm(true),
         Ok("toast") => ui.set_toast("Model selected — Qwen3-8B Q4_K_M".into()),
         Ok("templates") => {
             ui.set_show_palette(true);
@@ -1953,6 +2065,14 @@ fn main() -> Result<(), slint::PlatformError> {
     ui.set_obscura_proxy(cfg.obscura_proxy.clone().into());
     ui.set_obscura_status(roventis_agent::obscura::status_line(&cfg.obscura_path).into());
     apply_appearance(&ui, &cfg);
+    if let Ok(th) = std::env::var("ROVENTIS_THEME") {
+        let mut c2 = cfg.clone();
+        c2.theme_variant = th;
+        apply_appearance(&ui, &c2);
+    }
+    if let Ok(tab) = std::env::var("ROVENTIS_TAB") {
+        ui.set_settings_tab(tab.into());
+    }
     // Screenshot/QA hooks: ROVENTIS_HUD=classic|character, ROVENTIS_ORB=<state>
     if let Ok(hud) = std::env::var("ROVENTIS_HUD") {
         ui.set_hud_mode(hud.into());
@@ -2486,7 +2606,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 let path = dir.join(format!("chat-{}.{ext}", sess.id));
                 match std::fs::write(&path, body) {
                     Ok(()) => toast(ui, &format!("Exported {}", path.display())),
-                    Err(e) => toast(ui, &format!("Export failed: {e}")),
+                    Err(e) => toast(ui, &roventis_agent::appearance::plain_error(&e.to_string())),
                 }
             }
         }
@@ -2504,7 +2624,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 toast(ui, &format!("Scheduled every {mins}m: {}", t.title));
                 ui.set_dash_text(dash_text(st).into());
             }
-            Err(e) => toast(ui, &format!("Schedule failed: {e}")),
+            Err(e) => toast(ui, &roventis_agent::appearance::plain_error(&e.to_string())),
         }
     });
     wire0!(on_model_switch, |ui: &AppWindow, st: &mut State, _a: ()| {
@@ -2680,7 +2800,7 @@ fn main() -> Result<(), slint::PlatformError> {
                 let _ = st.cfg.save();
                 toast(ui, &format!("Profile saved: {name}"));
             }
-            Err(e) => toast(ui, &format!("Profile save failed: {e}")),
+            Err(e) => toast(ui, &roventis_agent::appearance::plain_error(&e.to_string())),
         }
         refresh_models(ui, st, "");
     });
@@ -3109,6 +3229,30 @@ fn main() -> Result<(), slint::PlatformError> {
     {
         let state = state.clone();
         let ui_weak = ui.as_weak();
+        {
+            let ui_weak2 = ui.as_weak();
+            ui.on_restart_app(move || {
+                let _ = ui_weak2;
+                if let Ok(exe) = std::env::current_exe() {
+                    let args: Vec<String> = std::env::args().skip(1).collect();
+                    let _ = std::process::Command::new(exe).args(args).spawn();
+                }
+                std::process::exit(0);
+            });
+        }
+        {
+            let state2 = state.clone();
+            let ui_weak2 = ui.as_weak();
+            ui.on_restart_runner(move || {
+                let ui = ui_weak2.unwrap();
+                let mut st = state2.borrow_mut();
+                if let Some(mut r) = st.runner.take() {
+                    let _ = r.stop();
+                }
+                ui.invoke_runner_toggle();
+                toast(&ui, "Model runner restarting…");
+            });
+        }
         ui.on_runner_toggle(move || {
             let ui = ui_weak.unwrap();
             let mut st = state.borrow_mut();
