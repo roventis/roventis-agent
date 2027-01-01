@@ -1,3 +1,5 @@
+<p align="center"><a href="https://roventis.co.in"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/roventis-logo-white.png"><img alt="Roventis — Software Engineering" src="assets/roventis-logo-dark.png" width="300"></picture></a></p>
+
 # Roventis Agent
 
 ### One lightweight native Rust AI agent for Windows — clean friendly UI, local brain, easy model picker, Obscura headless browser, auto-update.
